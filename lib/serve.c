@@ -295,8 +295,8 @@ static void handle(int c){
         if(!fd2){snprintf(fp,P*2,"%s/%s/index.html",sdr,rel);fd2=readf(fp,&fl);}
         if(!fd2){sresp(c,404,TP,"not found",9);return;}
         sresph(c,200,mime(fp,TP),fd2,(int)fl,"no-cache");free(fd2);return;}
-    {char*o=strcasestr(req,"\nOrigin: "),*h=strcasestr(req,"\nHost: ");int n=h?(int)strcspn(h+=7,"\r"):0;if(o)o=strchr(o,'\r');   /* browser-set: Sec-Fetch-Site (fetch/img/nav), Origin (ws) */
-     if(strcasestr(req,"\nSec-Fetch-Site: cross-site")||(o&&h&&(o-req<n+2||strncasecmp(o-n,h,(size_t)n)||o[-n-1]!='/'))){sresp(c,403,TP,"cross-site",10);return;}}
+    {char*o=strcasestr(req,"\nOrigin: "),*h=strcasestr(req,"\nHost: ");int n=h?(int)strcspn(h+=7,"\r"):0;if(o)o=strchr(o,'\r');   /* browser-set: Sec-Fetch-Site (fetch/img/nav), Origin (ws); ext newtab = cross-site: only GET / doc navs pass */
+     if((strcasestr(req,"\nSec-Fetch-Site: cross-site")&&(strncmp(req,"GET / ",6)||!strcasestr(req,"\nSec-Fetch-Dest: document")))||(o&&h&&(o-req<n+2||strncasecmp(o-n,h,(size_t)n)||o[-n-1]!='/'))){sresp(c,403,TP,"cross-site",10);return;}}
     {char rf[P];snprintf(rf,P,"%s/local/remote",AROOT);   /* serving from another device (Sean 2026-10-04): rf names it; a ssh tunnel ... bg holds 127.0.0.1:11111 -> its :1111 */
         if(strstr(req," /api/remote")){char h[64];qp(req,"host=",h,64);   /* GET host; POST host= selects, empty clears; local viewer only. */
             if(*req=='P'&&!rmt){signal(SIGCHLD,SIG_DFL);(void)!system("pkill -f 'L 11111:127.0.0.[2]'");unlink(rf);char cmd[B];snprintf(cmd,B,"a ssh tunnel '%s' 1111 11111 bg",h);if(h[0]&&!system(cmd))writef(rf,h);}
