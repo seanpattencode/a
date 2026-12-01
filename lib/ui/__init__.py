@@ -8,6 +8,7 @@ _TERMUX = isdir('/data/data/com.termux')
 _WSL = 'microsoft' in platform.release().lower()
 _r = lambda c: S.run(c, capture_output=True)
 _kill = lambda: _r(['pkill','-f','a serve'])
+_serve = lambda p: S.Popen([_A,'serve',str(p)], start_new_session=True, stdout=S.DEVNULL, stderr=S.DEVNULL)
 
 def _url(p): return f'http://localhost:{p}'
 
@@ -24,7 +25,7 @@ def _ask_open(p):  # offer the browser only when interactive; never block instal
     if r.strip().lower() in ('', 'y', 'yes'): _open(_url(p))
 
 def _bg(p):
-    pr = S.Popen([_A,'serve',str(p)], start_new_session=True, stdout=S.DEVNULL, stderr=S.DEVNULL); time.sleep(0.3)
+    pr = _serve(p); time.sleep(0.3)
     if pr.poll() is not None: print(f'x :{p} in use — another a serve has it (win+wsl share localhost)')
     else: _open(_url(p))
 
@@ -45,7 +46,7 @@ def _svc_off():
         if exists(u): os.remove(u)
 
 def _svc_on(p=PORT):
-    rc = [expanduser('~/.local/bin/a'), 'serve', str(p)]; cmd = shlex.join(rc)
+    rc = [_A, 'serve', str(p)]; cmd = shlex.join(rc)
     if _MAC:
         pf = _plist(); _svc_off()
         os.makedirs(dirname(pf), exist_ok=True)
@@ -90,14 +91,13 @@ def run():
     elif a and a[0] == 'reload':
         if not (_MAC or _TERMUX) and exists(_unit()):
             S.run(['systemctl','--user','restart','a-ui'],check=True); return
-        pat = f'a serve {PORT}$'
-        had = _r(['pgrep', '-f', pat]).returncode == 0
-        _r(['pkill', '-f', pat])
+        pat = f'{_A} serve {PORT}$'  # own HOME
+        had = not _r(['pkill', '-f', pat]).returncode
         if _MAC: _r(['launchctl', 'kickstart', '-k', f'gui/{os.getuid()}/com.a.ui'])
         elif _TERMUX: _r(['sv', 'restart', 'a-ui'])
         if had:
             time.sleep(.4)  # let the manager's fresh child appear before deciding it isn't coming
-            if _r(['pgrep', '-f', pat]).returncode: S.Popen([_A, 'serve', str(PORT)], start_new_session=True, stdout=S.DEVNULL, stderr=S.DEVNULL)
+            if _r(['pgrep', '-f', pat]).returncode: _serve(PORT)
     else:
         p = int(a[0]) if a and a[0].isdigit() else PORT
         _kill(); _bg(p)
