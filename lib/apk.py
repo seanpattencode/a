@@ -1055,34 +1055,27 @@ class Dict(private val svc: InputMethodService, private val ui: () -> Unit) {
     }
 }
 
-class InstantNdkService : InputMethodService(), android.view.textservice.SpellCheckerSession.SpellCheckerSessionListener {
+class InstantNdkService : InputMethodService() {
     private lateinit var kbView: NdkKeyboardView
     private var root: android.widget.LinearLayout? = null
-    private var sc: android.view.textservice.SpellCheckerSession? = null
-    private var fix: String? = null; private var fixWord = ""; private var skip = ""; private var word = ""; private var typed = ""
+    private var typed = ""
 
     override fun onEvaluateFullscreenMode() = false
-    override fun onGetSuggestions(r: Array<out android.view.textservice.SuggestionsInfo>?) { r?.firstOrNull()?.let { if (it.suggestionsCount > 0) fix = it.getSuggestionAt(0) } }
-    override fun onGetSentenceSuggestions(r: Array<out android.view.textservice.SentenceSuggestionsInfo>?) {}
 
-    override fun onCreateInputView(): View { Clip.init(this); sc = (getSystemService(android.content.Context.TEXT_SERVICES_MANAGER_SERVICE) as? android.view.textservice.TextServicesManager)?.newSpellCheckerSession(null, null, this, true); kbView = NdkKeyboardView(this); root = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; setBackgroundColor(0xFF000000.toInt()); addView(kbView) }; return root!! }
-    override fun onStartInputView(info: android.view.inputmethod.EditorInfo?, restarting: Boolean) { super.onStartInputView(info, restarting)
-        fix = null; fixWord = ""; skip = ""; word = "" }
+    override fun onCreateInputView(): View { Clip.init(this); kbView = NdkKeyboardView(this); root = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; setBackgroundColor(0xFF000000.toInt()); addView(kbView) }; return root!! }
     override fun onFinishInputView(f: Boolean) { kbView.rec.stop(); super.onFinishInputView(f) }
 
     fun sendChar(c: Char) = when (c) {
-        '\b' -> { word = word.dropLast(1); typed = typed.dropLast(1); currentInputConnection?.deleteSurroundingText(1, 0) }
-        '\n' -> { word = ""; if (typed.isNotBlank()) Clip.add(typed); typed = ""; val a = currentInputEditorInfo?.imeOptions?.and(android.view.inputmethod.EditorInfo.IME_MASK_ACTION) ?: 0
+        '\b' -> { typed = typed.dropLast(1); currentInputConnection?.deleteSurroundingText(1, 0) }
+        '\n' -> { if (typed.isNotBlank()) Clip.add(typed); typed = ""; val a = currentInputEditorInfo?.imeOptions?.and(android.view.inputmethod.EditorInfo.IME_MASK_ACTION) ?: 0
             if (a != 0 && a != android.view.inputmethod.EditorInfo.IME_ACTION_NONE) currentInputConnection?.performEditorAction(a)
             else currentInputConnection?.commitText("\n", 1) }
-        ' ' -> { if (fix != null && word.equals(fixWord, true) && word.lowercase() != skip) { currentInputConnection?.deleteSurroundingText(word.length, 0); currentInputConnection?.commitText("$fix ", 1); skip = word.lowercase() }
-            else currentInputConnection?.commitText(" ", 1); word = ""; fix = null; typed += " "; null }
         '\u0001' -> { NativeKB.toggleMode(); kbView.invalidate(); null }
         '\u0002' -> { NativeKB.toggleShift(); kbView.invalidate(); null }
         else -> { val out = if (NativeKB.getShift() == 1 && c in 'a'..'z') c.uppercaseChar() else c
             currentInputConnection?.commitText(out.toString(), 1)
             if (NativeKB.getShift() == 1 && c in 'a'..'z') { NativeKB.clearShift(); kbView.invalidate() }
-            word += out; typed += out; if (word.length >= 2) { fixWord = word; fix = null; sc?.getSuggestions(android.view.textservice.TextInfo(word), 3) }; null }
+            typed += out; null }
     }
 }
 
