@@ -1,12 +1,8 @@
 #!/usr/bin/env python3
-# experimental
-"""bri — drive Chrome/Firefox tabs over an HTTP long-poll bridge (:1234 poll/resp, :1235 push); extension context = CSP-immune.
-ONE page-side client per browser (two double-execute + interleave replies): FF = lib/bri-ext (a bri deploy), Chrome = lib/bri-chrome.
-No Marionette/CDP: navigator.webdriver trips Google sign-in; sign in once, cookies persist. NO hardcoded per-site selectors (they drift
-and break SILENTLY): drive as an AGENT off hint / screenshot / hint-click, confirm each step, keep recipes in agent memory. Rendered text
-can LIE on signed-in apps (Keep truncates off-screen notes): parse the data blob (a bri html + lib/bri/keepx.py). OAuth buttons sit in
-cross-origin gsi iframes: click by hand once per provider. Custom-element editors need a descendant [contenteditable]. text = PAINTED
-nodes only; one response per connected frame (ogs/gsi/"EvalError" rows are subframes, not failure). Stream: tail -f /tmp/bri.log"""
+"""Drive signed-in Firefox and Chrome via one extension per browser. :1234 polls, :1235 sends commands.
+Use hint/hint-click for changing selectors. GSI OAuth needs a manual click. For truncated Keep text
+read the embedded data with keepx.py. Custom editors use a [contenteditable] descendant. Each frame
+replies separately. Log: /tmp/bri.log."""
 import socket, threading, queue, json, sys, time, os, re, glob, subprocess
 
 PORT, CMD, LOG = 1234, 1235, '/tmp/bri.log'
@@ -277,7 +273,7 @@ def _send(j, to=None):
         except Exception: pass
     return out
 _SJUNK = re.compile(r'//([\w.-]*\.)?(google\.\w+|bing\.com|duckduckgo\.com|duck\.ai|gstatic\.com|msn\.com|microsoft\.com|mozilla\.org|apps\.apple\.com|creativecommons\.org|insideduckduckgo\.\w+)/', re.I)
-def _unwrap(u):  # bing /ck/a + ddg /l/ + google /url redirect wrappers -> the real target URL
+def _unwrap(u):
     from urllib.parse import urlparse, parse_qs, unquote
     p = urlparse(u); q = parse_qs(p.query); h = p.netloc.lower()
     if h.endswith('bing.com') and p.path.startswith('/ck/'):
@@ -306,11 +302,11 @@ def _openall(urls, to):
         except Exception: pass
         _send({'action': 'open', 'url': u, 'bg': 1, 'fresh': 1}, to); print(f'+ {u}', flush=True)
 
-def _aid():return re.sub(r'\W','',os.environ.get('BRI_ID')or os.environ.get('TMUX_PANE')or f'p{os.getppid()}')[-8:]or'bri'  # stable per-caller id: concurrent agents keep own tabs via `a bri new $(a bri id)`
+def _aid():return re.sub(r'\W','',os.environ.get('BRI_ID')or os.environ.get('TMUX_PANE')or f'p{os.getppid()}')[-8:]or'bri'
 def client(args):
-    to = args[0][1:] if args and args[0].startswith('@') else ''   # @firefox / @chrome / @all / @firefox/145 — target a browser (CLI default: firefox)
+    to = args[0][1:] if args and args[0].startswith('@') else ''
     if to: args = args[1:]
-    to_exp = bool(to or os.environ.get('BRI_TO'))   # explicit target — read-only listings default to all browsers instead
+    to_exp = bool(to or os.environ.get('BRI_TO'))   # listings default to all
     to = to or os.environ.get('BRI_TO') or 'firefox'
     a = args[0] if args else ''
     if a=='id':print(_aid());return
@@ -338,8 +334,20 @@ def client(args):
         else: sys.stderr.write(f'x no text — is the {host or "focused"} tab open, logged in, and active? (discarded tabs read blank until clicked)'
                                f' [target={to}; answered: {", ".join(sorted({r["br"] for r in rs if r.get("br")})) or "none"} — wrong browser? @chrome/@all]\n'); sys.exit(1)
         return
+    if a == 'hover' or a == 'links' and '--all' in args:
+        values = [x for x in args[1:] if x != '--all']
+        if a == 'hover' and (len(values) != 2 or not values[0].isascii() or not values[0].isdigit() or int(values[0]) < 1):
+            sys.exit('usage: a bri hover NUMBER PAGE-URL')
+        if a == 'links' and len(values) != 1: sys.exit('usage: a bri links PAGE-URL --all')
+        page, index = values[-1], int(values[0]) if a == 'hover' else 0
+        rows = _send(dict(action='page-links', page=page, match=page, host=page, index=index), to)
+        for r in rows:
+            if r.get('ok'):
+                for n, (url, label) in enumerate(r['value'], index or 1): print(f'{n}\t{url}\t{label}')
+                return
+        sys.exit(next((r['error'] for r in rows if r.get('error')), 'No tab with that exact URL'))
     if a == 'links':
-        if len(args) < 2: sys.stderr.write('usage: a bri links <url-substring> [--raw]\n'); sys.exit(1)
+        if len(args) < 2: sys.exit('usage: a bri links <url-substring> [--raw]')
         for u, t in _links(args[1], to, '--raw' in args): print(f'{u}\t{t}')
         return
     if a == 'openall':
@@ -354,17 +362,17 @@ def client(args):
         if not n: sys.stderr.write(f'x no tab rows [answered: {", ".join(sorted({r["br"] for r in rs if r.get("br")})) or "none"} — browser ext missing the tabs action? a briext + browser restart deploys it]\n'); sys.exit(1)
         return
     if a == 'grabs':
-        if len(args) < 2: sys.stderr.write('usage: a bri grabs <url-substring>\n'); sys.exit(1)
+        if len(args) < 2: sys.exit('usage: a bri grabs <url-substring>')
         for r in _send({'action': 'text', 'sel': 'body', 'match': args[1], 'host': args[1]}, to):
             if isinstance(r.get('value'), str): print(f'==== {r.get("src", "?")}\n{r["value"]}')
         return
     if a == 'closeall':
-        if len(args) < 2: sys.stderr.write('usage: a bri closeall <url-substring>\n'); sys.exit(1)
+        if len(args) < 2: sys.exit('usage: a bri closeall <url-substring>')
         for r in _send({'action': 'closeall', 'match': args[1]}, to):
             if r.get('ok'): print(f'closed {r["value"]} tabs')
         return
     if a == 'research':
-        if len(args) < 2: sys.stderr.write('usage: a bri research <query...>\n'); sys.exit(1)
+        if len(args) < 2: sys.exit('usage: a bri research <query...>')
         from urllib.parse import quote_plus
         q = quote_plus(' '.join(args[1:]))
         for e in (f'www.google.com/search?q={q}', f'www.bing.com/search?q={q}', f'duckduckgo.com/?q={q}'):
@@ -378,7 +386,7 @@ def client(args):
         return
     if a == 'save':
         import datetime, urllib.parse
-        if len(args) < 2: sys.stderr.write('usage: a bri save <url> [note...]\n'); sys.exit(1)
+        if len(args) < 2: sys.exit('usage: a bri save <url> [note...]')
         src = urllib.parse.urlparse(args[1]).hostname or 'web'
         line = f'{datetime.datetime.now().astimezone().isoformat(timespec="seconds")} {src} {args[1]} {" ".join(args[2:])}\n'
         p = os.path.expanduser('~/a/adata/git/urls.txt'); os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -464,7 +472,7 @@ def client(args):
         elif a=='url':   j = {'id':RID,'action':'url'}
         elif a=='hint':  j = {'id':RID,'action':'eval','code':_hl(args[1] if len(args)>1 else '')}
         elif a in ('hint-click','hc'):
-            if len(args)<2: sys.stderr.write('usage: a bri hint-click <CODE> [host]\n'); sys.exit(1)
+            if len(args)<2: sys.exit('usage: a bri hint-click <CODE> [host]')
             j = {'id':RID,'action':'eval','code':_hl(args[2] if len(args)>2 else '', args[1])}
         elif a=='screenshot':  # avoid when text/html/url can serve — the MENU entry carries the policy
             import base64
@@ -501,6 +509,7 @@ MENU = """a bri <cmd>     extension bridge to Firefox/Chrome — ONE target per 
   url              current URL
   grab [host]      select-all+copy equiv: full innerText of the tab whose URL has <host> (--html=DOM, no host=focused)
   links <match>    result links of tabs whose URL has <match> (SERP redirects unwrapped+deduped; --raw=verbatim)
+  links URL --all  list numbered links, including open shadow trees; hover NUMBER URL hovers one
   openall [u...|-] open URLs (args/stdin) as bg tabs (BRI_OPEN_MAX=20, RAM-guarded)
   tabs [match]     id/status/url/title of every tab — sees error/discarded tabs grab can't
   grabs <match>    innerText of EVERY tab matching <match> (grab = one best)
