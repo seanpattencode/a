@@ -108,6 +108,7 @@ static int raw_line(const char*prompt,char*buf,int sz){
     int ok=fgets(buf,sz,stdin)!=NULL;if(ok)buf[strcspn(buf,"\n")]=0;
     raw_enter();return ok&&buf[0];}
 static int m_pick(const char*cat,const char*const*items,int n,char*out,size_t osz);
+static double tkms(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return (double)t.tv_sec*1e3+(double)t.tv_nsec/1e6;}
 
 
 static const char*clip_cmd(void){static char c[64];   /* never read tmux copy-command back: default "" poisoned the conf */

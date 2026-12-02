@@ -2,42 +2,38 @@
 /* Android/termux sshd unreliable (dies on sleep, uid churns): prefer wireless adb for phones */
 #define SMUX " -oControlMaster=auto -oControlPath=%%d/.ssh/a-%%C -oControlPersist=300"
 #define IP_CMD "ip route get 8.8.8.8 2>/dev/null|awk '{print $7}';ipconfig getifaddr en0 2>/dev/null"
-/* live-filter picker, bottom-anchored (absolute rows); caller sets raw mode */
+/* live-filter picker, bottom-anchored (absolute rows); caller sets raw mode; cat ">…": input sits in the caller's box, the list climbs above it */
 static int m_pick(const char *cat,const char *const *items,int n,char *out,size_t osz){
-    struct winsize ws;int rows,rsv,top,r=-1;
-    #define CLR() printf("\033[%d;1H\033[J",top)
+    struct winsize ws;int rows,rsv,top,r=-1,bx=*cat=='>';
     char f[48]="";int fl=0,sel=0;
-    struct timespec pk;clock_gettime(CLOCK_MONOTONIC,&pk);  /* 1MS: key→painted, shown live */
+    double pk=tkms();  /* 1MS: key→painted, shown live */
     printf("\033[?7l");   /* autowrap OFF: a wrap scrolls+shears the layout */
     for(;;){
-        ioctl(1,TIOCGWINSZ,&ws);rows=ws.ws_row?ws.ws_row:24;
-        rsv=n+2>rows-1?rows-1:n+2;if(rsv>20)rsv=20;top=rows-rsv+1;
+        ioctl(1,TIOCGWINSZ,&ws);rows=(ws.ws_row?ws.ws_row:24)-bx;
+        rsv=n+2>rows-1?rows-1:n+2;if(rsv>20)rsv=20;top=rows-rsv+1-bx;
         int fm[64],nf=0;
         for(int i=0;i<n&&nf<64;i++)if(strcasestr(items[i],f))fm[nf++]=i;
         if(sel>=nf)sel=nf-1;if(sel<0)sel=0;
-        int off=sel>rsv-2?sel-rsv+2:0,x=(int)strlen(cat)+3+fl;
-        CLR();
-        printf("\033[36m%s:\033[0m %s",cat,f);
-        for(int i=off;i<nf&&i<off+rsv-1;i++){
-            const char*it=items[fm[i]],*t=strchr(it,'\t');
-            printf("\n  %s%.*s\033[0m  \033[90m%s\033[0m",i==sel?"\033[7m> ":"  ",t?(int)(t-it):(int)strlen(it),it,t?t+1:"");
+        int off=sel>rsv-2?sel-rsv+2:0,hr=bx?rows:top;
+        for(int i=off,y=hr-bx;i<off+rsv-1;i++){
+            printf("\033[%d;1H\033[K",y+=1-2*bx);if(i>=nf)continue;
+            const char*it=items[fm[i]];int w=(int)strcspn(it,"\t");
+            printf("  %s%.*s\033[0m  \033[90m%s\033[0m",i==sel?"\033[7m> ":"  ",w,it,it[w]?it+w+1:"");
         }
-        {struct timespec pn;clock_gettime(CLOCK_MONOTONIC,&pn);
-         printf("\033[%d;%dH\033[2m%.3fms\033[0m\033[%d;%dH",top,x+2,(pn.tv_sec-pk.tv_sec)*1e3+(pn.tv_nsec-pk.tv_nsec)/1e6,top,x);fflush(stdout);}
+        printf("\033[%d;1H\033[36m%s\033[0m%s  \033[2m%.3fms\033[0m\033[K\033[%dG",hr,cat,f,tkms()-pk,(int)strlen(cat)+1+fl);fflush(stdout);
         unsigned char c;if(read(0,&c,1)<1)break;
-        clock_gettime(CLOCK_MONOTONIC,&pk);
+        pk=tkms();
         if(c==27){char s[2];struct pollfd p={0,POLLIN,0};
             if(poll(&p,1,2)<1||read(0,s,1)<1||!strchr("[O",s[0])||read(0,s+1,1)<1)break;
-            sel+=(s[1]=='B')-(s[1]=='A');continue;}
+            sel+=(s[1]=='B'-bx)-(s[1]=='A'+bx);continue;}
         if(c==3)break;
         if(c==21){f[0]=0;fl=sel=0;}
         if((c=='\r'||c=='\n')&&nf){snprintf(out,osz,"%s",items[fm[sel]]);r=1;break;}
         if(c==127||c==8){if(!fl)break;f[--fl]=0;sel=0;}
         if(c>=' '&&c<127&&fl<47){f[fl++]=(char)c;f[fl]=0;sel=0;}
     }
-    CLR();printf("\033[?7h");fflush(stdout);
+    printf("\033[%d;1H\033[J\033[?7h",top);fflush(stdout);
     return r;
-    #undef CLR
 }
 static void ssh_parse(const char*h,char*hp,char*port){
     snprintf(hp,256,"%s",*h=='@'?h+1:h);char*c=strrchr(hp,':');snprintf(port,8,"%s",c?c+1:"22");if(c)*c=0;}
@@ -105,7 +101,7 @@ static int cmd_ssh(int argc,char**argv){
         for(int i=0;i<nh;i++){int s=!strncmp(H[i].name,DEV,dl)&&H[i].name[dl]=='-';
             SA("%s\t%s%s%s",H[i].name,H[i].host,H[i].pw[0]?" [pw]":"",s?" (self)":"");}
         static const char*km[]={"add","all","self","status","setup","key","auth","rm","pw","mv","info","os","ping",0};
-        for(int i=0;km[i];i++)SA("%s\tcommand",km[i]);raw_enter();int got=m_pick("ssh",it,ni,sel,sizeof sel)>0;raw_exit();putchar('\n');
+        for(int i=0;km[i];i++)SA("%s\tcommand",km[i]);raw_enter();int got=m_pick("ssh: ",it,ni,sel,sizeof sel)>0;raw_exit();putchar('\n');
         #undef SA
         if(!got||!*sel)return 0;
         sel[strcspn(sel," \t\n")]=0;

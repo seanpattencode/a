@@ -4,7 +4,6 @@ static char*tkp[32768];static long tks[32768];static int tkn;static TKC tkch[102
 static int tkcmp(const void*A,const void*b){const TKC*x=A,*y=b;
     if(x->s!=y->s)return y->s>x->s?1:-1;
     int m=memcmp(y->n,x->n,(size_t)(x->nl<y->nl?x->nl:y->nl));return m?m:y->nl-x->nl;}
-static double tkms(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return (double)t.tv_sec*1e3+(double)t.tv_nsec/1e6;}
 static int tkagg(const char*pf,long*tot){int nc=0;size_t pl=strlen(pf);*tot=0;
     for(int i=0;i<tkn;i++){if(strncmp(tkp[i],pf,pl))continue;
         const char*s=tkp[i]+pl,*sl=strchr(s,'/');int L=sl?(int)(sl-s):(int)strlen(s),j;
