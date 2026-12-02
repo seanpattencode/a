@@ -319,15 +319,15 @@ static int cmd_i(int argc, char **argv) { (void)argc; (void)argv;
                     else if(isalnum(c2)||strchr("-_.~",c2))u[l++]=(char)c2;
                     else l+=snprintf(u+l,4,"%%%02X",(unsigned)c2);}
                 u[l]=0;IRST;bg_exec(OPENER,u);return 0;}
-            int mm=*md;char run[B*2+64],cm[B*3+256],wi[16]="?",pf[P],ds[120]="";
+            char run[B*2+64],cm[B*3+256],wi[16]="?",pf[P],ds[120]="";
             snprintf(pf,P,"%s/i_prompt.txt",DDIR);writef(pf,buf);  /* prompt rides a file: shell-proof, any length */
-            if(*dv){char mp[96]="";if(mm)snprintf(mp,96,"A_MODEL=%s ",md);   /* base64: a ssh joins argv into one remote shell line */
+            if(*dv){char mp[96]="";if(*md)snprintf(mp,96,"A_MODEL=%s ",md);   /* base64: a ssh joins argv into one remote shell line */
                 snprintf(run,sizeof run,"a ssh %s \"%sA_EFFORT=%s a %s \\\"\\$(echo $(base64 <%s|tr -d \\\\n)|base64 -d)\\\"\"",dv,mp,ef,ag,pf);
                 snprintf(ds,120," on %s",dv);snprintf(cm,sizeof cm,"tmux new-window -dP -F '#{window_index} #{window_id}' -c '%s' '%s;exec bash'",cwd,run);}
-            else{load_sess();sess_t*s=find_sess(ag);setenv("A_MODEL",mm?md:"",1);setenv("A_EFFORT",ef,1);
+            else{load_sess();sess_t*s=find_sess(ag);setenv("A_EFFORT",ef,1);
                 const char*sn=tm_name(s?s->name:ag,bname(cwd),time(0));create_sess(sn,cwd,s?s->cmd:ag,buf);   /* a c's launcher: ctx preload, session id, log */
                 snprintf(cm,sizeof cm,"tmux display -pt '" TMS ":%s' '#{window_index} #{window_id}'",sn);}
-            if(mm)snprintf(ds+strlen(ds),120-strlen(ds)," %s",md);
+            if(*md)snprintf(ds+strlen(ds),120-strlen(ds)," %s",md);
             pcmd(cm,wi,16);sscanf(wi,"%7s %15s",lastidx,lastwin);SNIP;
             ltl[0]=0;lastnote[0]=0;lastfire=time(0);
             snprintf(jstat,sizeof jstat,"→ win %s · %s%s/%s",lastidx,ag,ds,ef);buf[0]=0;blen=0;sel=-1;continue;}

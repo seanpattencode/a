@@ -33,10 +33,9 @@ static int create_sess(const char *sn, const char *wd, const char *cmd, const ch
     snprintf(acmd,B,"%s%s%s",cmd?cmd:"",sid[0]?" --session-id ":"",sid);
     char wcmd[B*2],ctxf[P]="",csuf[512]="";
     int is_claude=ai&&strstr(acmd,"claude"),is_agy=ai&&strstr(acmd,"agy"),is_codex=ai&&strstr(acmd,"codex"),is_grok=ai&&strstr(acmd,"grok");
-    for(int k=0;k<2;k++){const char*v=getenv(k?"A_EFFORT":"A_MODEL");if(!v||!*v||!(is_claude||is_codex||is_agy||is_grok))continue;
-        const char*f=!k?" --model ":is_codex?" -c model_reasoning_effort=":" --effort ";char*p=strstr(acmd,f),t[B];
-        if(p){p+=strlen(f);snprintf(t,B,"%s",p+strcspn(p," "));snprintf(p,(size_t)(acmd+B-p),"%s%s",v,t);}
-        else{size_t l=strlen(acmd);snprintf(acmd+l,B-l,"%s%s",f,v);}}
+    for(int k=0;k<2;k++){const char*e=getenv(k?"A_EFFORT":"A_MODEL"),*v=e&&*e?e:strstr(acmd,cfget("i_agent"))?cfget(k?"i_effort":"i_model"):"";if(!*v||!ai||strstr(acmd,"aider"))continue;
+        const char*f=!k?" --model ":is_codex?" -c model_reasoning_effort=":" --effort ";char*p=strstr(acmd,f),t[B]="";
+        if(p)strcpy(t,p+strlen(f)+strcspn(p+strlen(f)," "));else p=strchr(acmd,0);snprintf(p,(size_t)(acmd+B-p),"%s%s%s",f,v,t);}
     if(ai){snprintf(ctxf,P,"%s/a_ctx_%d.txt",TMP,(int)getpid());
         /* claude/grok: ctx file + positional extra; agy: extra in ctx; codex: extra only */
         if(!is_codex)write_prompt_file(ctxf,wd,is_agy?extra:NULL);
