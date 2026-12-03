@@ -104,12 +104,10 @@ def save():
         jobs.append({"window": name, "cwd": cwd, "cmd": cmd,
                      "preview": (_preview(sid) if cmd and sid else "") or _pane_tail(wid)})  # bake tail → syncs cross-device; pane tail when transcript is silent
     os.makedirs(SNAPDIR, exist_ok=True)
-    gui = gui_save()
-    if not gui:                                       # sway down mid-save — keep last known gui (don't clobber with emptiness)
-        try: gui = json.load(open(SNAP)).get("gui", [])
-        except (OSError, ValueError): gui = []
+    gui = gui_save() or _snap().get("gui", [])   # sway down: keep last known gui
+    with open(SNAP + ".tmp", "w") as f: json.dump(dict(host=DEV, session=TMS, jobs=jobs, gui=gui), f, indent=1); f.flush(); os.fsync(f.fileno())   # synced: a hard stop emptied SNAP (12-02)
     if os.path.exists(SNAP): os.replace(SNAP, SNAP + ".prev")
-    json.dump({"host": DEV, "session": TMS, "jobs": jobs, "gui": gui}, open(SNAP, "w"), indent=1)
+    os.replace(SNAP + ".tmp", SNAP)
     print(f"✓ snapshot {len(jobs)} window(s) + {len(gui)} gui · {time.strftime('%Y-%m-%d %H:%M')} → {SNAP}")
     for j in jobs:
         tag = j["cmd"].split()[0] if j["cmd"] else "(shell)"
@@ -256,15 +254,19 @@ def show(flt=""):
     print(f"\n{n} window(s) · {len(files)} device(s){'  /'+flt if flt else '   search: a res show <text>'}")
 
 
+def _snap():
+    for f in SNAP, SNAP + ".prev":
+        try: return json.load(open(f))
+        except (OSError, ValueError): pass
+    return {}
+
 def restore(dry=False):
-    if not os.path.exists(SNAP):
-        print("(no snapshot to restore)"); return
-    d = json.load(open(SNAP)); jobs = d["jobs"]
+    d = _snap()
     fresh = subprocess.run(["tmux", "has-session", "-t", TMS], capture_output=True).returncode != 0
     seen = [] if fresh else subprocess.run(["tmux", "list-windows", "-t", TMS, "-F", "#{window_name}"],
                           capture_output=True, text=True).stdout.split()          # idempotent: skip open windows
     n = 0
-    for j in jobs:
+    for j in d.get("jobs", []):
         if j["window"] in seen: seen.remove(j["window"]); continue  # absorb one open window per name; dups still restore
         cwd = j["cwd"] if os.path.isdir(j["cwd"]) else os.path.expanduser("~")
         verb = ["new-session", "-d", "-s", TMS] if fresh and not n else ["new-window", "-d", "-t", TMS + ":"]  # ':' = session target (bare name can hit a like-named window)
