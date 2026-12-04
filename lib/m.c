@@ -16,7 +16,7 @@ static void m_run(const char*sf,const char*wd){
     m_cmdstr(mc);
     for(int i=0;i<25&&!g_halt;i++){
         double t0=tkms();
-        snprintf(x,sizeof x,"{ cat '%s/common/prompts/%s.txt' 2>/dev/null;echo 'cwd: %s';cat '%s/common/prompts/m-shell.txt' 2>/dev/null||echo 'Tool: <bash>cmd</bash> runs it, output fed back; no valid tag = final answer.';cat '%s';} | %s",SROOT,*cfget("prompt")?cfget("prompt"):"default",wd,SROOT,sf,mc);
+        snprintf(x,sizeof x,"{ cat '%s/common/prompts/%s.txt' 2>/dev/null;echo 'cwd: %s\nTool: <bash>cmd</bash> runs it, output fed back; no valid tag = final answer.';cat '%s';} | %s",SROOT,*cfget("prompt")?cfget("prompt"):"default",wd,sf,mc);
         FILE*p=popen(x,"r");if(!p)return;
         size_t al=0;ssize_t n;char ch[4096];
         while(!g_halt){

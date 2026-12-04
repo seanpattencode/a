@@ -1,6 +1,6 @@
 /* ── ssh ── */
 /* Android/termux sshd unreliable (dies on sleep, uid churns): prefer wireless adb for phones */
-#define SMUX " -oControlMaster=auto -oControlPath=%%d/.ssh/a-%%C -oControlPersist=300"
+#define SMUX " -oControlMaster=auto -oControlPath=%%d/.ssh/a-%%C -oControlPersist=300 -oServerAliveInterval=10"
 #define IP_CMD "ip route get 8.8.8.8 2>/dev/null|awk '{print $7}';ipconfig getifaddr en0 2>/dev/null"
 /* live-filter picker, bottom-anchored (absolute rows); caller sets raw mode; cat ">…": input sits in the caller's box, the list climbs above it */
 static int m_pick(const char *cat,const char *const *items,int n,char *out,size_t osz){
@@ -303,13 +303,12 @@ static int cmd_ssh(int argc,char**argv){
         const char*tf=isatty(0)?"-tt":"-T";
         if(H[idx].jump[0]){char jhp[256],jport[8];ssh_parse(H[idx].jump,jhp,jport);
             snprintf(opts,B,"%s -oConnectTimeout=8 -oStrictHostKeyChecking=accept-new -oProxyCommand=\"sshpass -p '%s' ssh -W %%h:%%p -p %s -oStrictHostKeyChecking=accept-new '%s'\"",tf,H[idx].jpw,jport,jhp);
-        }else snprintf(opts,B,"%s -oConnectTimeout=2 -oStrictHostKeyChecking=accept-new%s",tf,cmd[0]?"":" -oServerAliveInterval=10 -oServerAliveCountMax=3");
+        }else snprintf(opts,B,"%s -oConnectTimeout=2 -oStrictHostKeyChecking=accept-new",tf);
         int n=ssh_pre(c,(int)sizeof(c),H[idx].pw,opts,port,hp);
         n+=snprintf(c+n,(size_t)(sizeof(c)-(size_t)n),"%s",cs);
         if(getenv("TMUX")&&!cmd[0])tm_rename(H[idx].name);
-        if(cmd[0])alarm(30);
         /* rc 255 = conn lost (never user exit) -> exec fresh a ssh, re-resolves */
-        else snprintf(c+n,(size_t)(sizeof(c)-(size_t)n),";rc=$?;[ $rc -eq 255 ]||exit $rc;printf '\\n\\033[33m! %s dropped - reconnecting\\033[0m\\n';sleep 2;exec a ssh '%s'",H[idx].name,H[idx].name);
+        if(!cmd[0])snprintf(c+n,(size_t)(sizeof(c)-(size_t)n),";rc=$?;[ $rc -eq 255 ]||exit $rc;printf '\\n\\033[33m! %s dropped - reconnecting\\033[0m\\n';sleep 2;exec a ssh '%s'",H[idx].name,H[idx].name);
         execl("/bin/sh","sh","-c",c,(char*)NULL);_exit(127);}
 }
 /* keep the prompt quote-free */
