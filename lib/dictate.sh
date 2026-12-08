@@ -45,21 +45,21 @@ cmp -s $H.sw.tmp $H.swift 2>/dev/null && rm $H.sw.tmp || { mv $H.sw.tmp $H.swift
 printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.a.dictate</string><key>NSMicrophoneUsageDescription</key><string>a dictate listens while dictation is on.</string><key>NSSpeechRecognitionUsageDescription</key><string>a dictate transcribes your speech on this Mac.</string></dict></plist>\n' >$H.plist
 swiftc -swift-version 5 -O -suppress-warnings -o $H $H.swift -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker $H.plist && codesign -fs - $H 2>/dev/null || { echo '! swiftc failed'; rm -f $S.on; exit 1; }; }
 [ -f $S.on ] || exit 0
-t(){ [ "$A_DICT_WIN" ] && { echo "$A_DICT_WIN"; return; }; v=$(tmux lsc -F '#{client_activity} #{client_session}' 2>/dev/null|sort -n|tail -1|cut -d' ' -f2); echo "${v:-a}"; }
+k(){ tmux send-keys -t "$T" "$@"; }
 rm -f $S.sess
 "$H" | while IFS= read -r l; do p=${l#?}
 case $l in
 '~'*) printf '%s\n' "$p";;
-'='*) w=$(printf %s "$p"|tr A-Z a-z|tr -cd 'a-z ')
+'='*) w=$(printf %s "$p"|tr A-Z a-z|tr -cd 'a-z ');T=${A_DICT_WIN:-$(tmux lsc -F '#{client_activity} #{client_session}' 2>/dev/null|sort -n|tail -1|cut -d' ' -f2)};T=${T:-a}
 case $w in
 stop|*' stop') pkill -f "$H";;
-enter) tmux send-keys -t "$(t)" Enter;;
-clear) tmux send-keys -t "$(t)" C-u;;
-backspace) tmux send-keys -t "$(t)" BSpace;;
-'new agent') d=$(tmux display -t "$(t)" -p '#{pane_current_path}');w=$(cd "${d:-$HOME}"&&PATH=$HOME/.local/bin:$PATH a a 2>>$S.log|awk '/^→ win/{print $3}');[ "$w" ]&&[ "$w" != "?" ]&&for c in $(tmux lsc -F '#{client_session}'|grep '^a');do tmux select-window -t "$c:$w";done;;
-'next agent'|'switch agent') tmux next-window -t "$(t)";;
-'close agent') tmux kill-window -t "$(t)";;
-*) [ "$p" ] && { tmux send-keys -t "$(t)" -l -- "$p "; printf '%s\n' "$p" >>$S.sess; };;
+enter) k Enter;;
+clear) k C-u;;
+backspace) k BSpace;;
+'new agent') d=$(tmux display -t "$T" -p '#{pane_current_path}');w=$(cd "${d:-$HOME}"&&PATH=$HOME/.local/bin:$PATH a a 2>>$S.log|awk '/^→ win/{print $3}');[ "$w" ]&&[ "$w" != "?" ]&&for c in $(tmux lsc -F '#{client_session}'|grep '^a');do tmux select-window -t "$c:$w";done;;
+'next agent'|'switch agent') ps -o comm= -t "$(tmux display -pt "$T" '#{pane_tty}')"|grep -q ^ssh&&k C-k||tmux next-window -t "$T";;
+'close agent') tmux kill-window -t "$T";;
+*) [ "$p" ] && { k -l -- "$p "; printf '%s\n' "$p" >>$S.sess; };;
 esac; printf '%s\n' "$p";;
 *) printf '%s\n' "$l";;
 esac
