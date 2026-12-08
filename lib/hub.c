@@ -61,7 +61,7 @@ static void hub_timer(hub_t *j, int on) {
         else if(sscanf(j->s,"%d:%d",&h,&m)==2)
             snprintf(when,256,"<key>StartCalendarInterval</key><dict><key>Hour</key><integer>%d</integer><key>Minute</key><integer>%d</integer></dict>",h,m);
         else snprintf(when,256,"<key>StartInterval</key><integer>3600</integer>");
-        snprintf(buf,B*2,"<?xml version=\"1.0\"?><!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"><plist version=\"1.0\"><dict><key>Label</key><string>a-%s</string><key>ProgramArguments</key><array><string>/bin/bash</string><string>-lc</string><string>%s</string></array>%s<key>StandardOutPath</key><string>/tmp/a-%s.log</string><key>StandardErrorPath</key><string>/tmp/a-%s.log</string></dict></plist>",j->n,j->p,when,j->n,j->n);
+        snprintf(buf,B*2,"<plist><dict><key>Label</key><string>a-%s</string><key>ProgramArguments</key><array><string>/bin/bash</string><string>-lc</string><string>PATH='%s';%s</string></array>%s<key>StandardOutPath</key><string>/tmp/a-%s.log</string><key>StandardErrorPath</key><string>/tmp/a-%s.log</string></dict></plist>",j->n,getenv("PATH"),j->p,when,j->n,j->n);
         writef(pl,buf);
         snprintf(buf,B*2,"launchctl unload '%s' 2>/dev/null;launchctl load -w '%s' 2>&1",pl,pl);
     } else {
