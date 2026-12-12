@@ -30,7 +30,7 @@ body{background:#000;color:#eee;font:14px system-ui;display:flex;flex-direction:
 <script>
 var S=s,Q=q,TW=tw,MS=ms,BAG={},lq='',fms='';
 var cur='',sel='',rows=[],ci=0;
-/* prerender +4/-1 hidden iframes: switch = visibility swap */
+/* prerender +4/-4 hidden iframes: switch = visibility swap */
 var FR={},V=null;
 function frameFor(tg){if(FR[tg])return FR[tg];
   var f=document.createElement('iframe');f.className='tf';
@@ -39,7 +39,7 @@ function frameFor(tg){if(FR[tg])return FR[tg];
   TW.appendChild(f);FR[tg]=f;return f;}
 function foc(){try{V.contentWindow.focus();V.contentDocument.getElementById('kb').focus({preventScroll:true});}catch(e){}}
 function ensure(){if(!rows.length)return;var want={},n=rows.length;
-  for(var d of[0,1,2,3,4,-1])want[rows[((ci+d)%n+n)%n].dataset.t]=1;   
+  for(var d of[0,1,2,3,4,-1,-2,-3,-4])want[rows[((ci+d)%n+n)%n].dataset.t]=1;   
   Object.keys(FR).forEach(k=>{if(!want[k]&&k!==cur){FR[k].remove();delete FR[k];}});
   var i=0;Object.keys(want).forEach(k=>{if(!FR[k]){var mk=()=>frameFor(k);k===cur?mk():setTimeout(mk,200+180*i++);}});claimAll();}
 /* claim: hidden frames re-take drifted windows so reflow runs unwatched */

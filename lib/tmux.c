@@ -129,19 +129,21 @@ static void tm_ensure_conf(void) {
 #define SSHIF "if -F '#{m/r:^ssh,#{pane_current_command}}' "
 #define KB(k,c) "bind -n " k " " SSHIF "'send " k "' '" c "'\n"
 #define FL(k,d,c) "bind -n " k " " SSHIF "'if-shell \"a fl " d " #{pane_id}\" " c "' '" c "'\n"
-        FL("M-Right","n","next") FL("M-Left","p","prev")
-        KB("C-k","next") KB("C-j","prev")
-        FL("C-PageDown","n","next") FL("C-PageUp","p","prev")
+#define WM ";run -b -d .01 \"a res warm #{client_name} #{client_width} #{e|-:#{client_height},#{status}} #{session_name} #{window_id}>/dev/null 2>&1;:\""  /* res.py warm; -d: fork after the repaint; silent + rc 0 or run-shell prints into his pane */
+        FL("M-Right","n","next" WM) FL("M-Left","p","prev" WM)
+        KB("C-k","next" WM) KB("C-j","prev" WM)
+        FL("C-PageDown","n","next" WM) FL("C-PageUp","p","prev" WM)
         "bind -n PPage if -F '#{alternate_on}' 'send PPage' 'copy-mode -e ; send -X -N \"#{pane_height}\" scroll-up'\n"
         KB("C-t","neww") KB("M-n","neww")
         KB("C-o","splitw -v -c \"#{pane_current_path}\"")
-        KB("C-w","selectw -n;killw -t:!") KB("C-e","selectw -n;killw -t:!")
+        KB("C-w","selectw -n;killw -t:!" WM) KB("C-e","selectw -n;killw -t:!" WM)
         KB("C-x","killp") KB("C-f","neww -S -n find \"A_FILT_TAG=win a i\"")
 #define AMENU "menu Pane 1 \"splitw -fh\" Zoom 2 \"resizep -Z\" Sync 3 \"set synchronize-panes\" Rename 4 \"command-prompt \\\"renamew %%\\\"\" Quit 5 detach Kill 6 kills"
         "bind -n C-. " SSHIF "'send C-.' {" AMENU "}\n"
 #undef SSHIF
 #undef KB
 #undef FL
+#undef WM
         "bind -n C-q detach\n"
         "bind -n WheelUpStatus selectw -p\n"
         "bind -n WheelDownStatus selectw -n\n"

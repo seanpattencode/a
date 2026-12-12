@@ -161,6 +161,19 @@ def park(target=None):                                # cold agent → holder in
         print(f"⏸ parked {n} · idle {int(idle)}s · visit resumes: {cmd[:56]}")
 
 
+def warm(c, W, H, home, cur):  # nav keys (tmux.c WM): 4 agents each way wake + take client c's size before he arrives
+    if not LINUX: _ps()
+    ws = [l.split() for l in os.popen("tmux lsw -t " + home + " -F '#{window_id} #{window_index} #{window_width}x#{window_height} #{P:#{pane_pid} }'")]
+    i = [w[0] for w in ws].index(cur); held = lambda w: "hold.sh" in _cmdline(w[3])
+    ram = int(open("/proc/meminfo").read().split()[7]) // 1024 - int(os.getenv("A_RAM_MIN_MB") or 4096) if LINUX else 9e9  # MemAvailable; a wake costs ~350 MB
+    A = [w for w in ws[i + 1:] + ws[:i] if held(w) or agent(w[3:])[0]]  # parked or live: a woken agent keeps its slot
+    for w in A[:4] + A[4:][-4:]:
+        if (h := held(w)) and (ram := ram - 350) < 0 or not h and w[2] == f"{W}x{H}": continue
+        # c hops to a-warm + back = the window's latest client (size sticks), focus-in wakes the holder; resize last: 1 reflow, not 3
+        os.system(f"tmux new -dt {home} -s a-warm 2>/dev/null; tmux selectw -t a-warm:{w[1]} \\; switchc -c {c} -t a-warm \\; switchc -c {c} -t {home} \\; resizew -t {w[0]} -x {W} -y {H} \\; set -wu -t {w[0]} window-size")
+        open(LOC + "/warm.log", "a").write(f"{time.strftime('%F %T')} {'wake' if h else 'size'} {w[1]} {c}\n")
+
+
 def _sway(*args):
     s = os.environ.get("SWAYSOCK") or max(glob.glob(f"/run/user/{os.getuid()}/sway-ipc.*.sock"), key=os.path.getmtime, default=None)
     if not s: return None
@@ -462,6 +475,7 @@ def main(a):
     if cmd in ("save", "s"): save()
     elif cmd == "show": show(*a[1:2])
     elif cmd == "park": park(*a[1:2])
+    elif cmd == "warm": warm(*a[1:])
     elif cmd == "review": print(json.dumps(review(a[1], a[2:] == ['resume'])))
     elif cmd == "grep": grep(a[1:])
     elif cmd == "watch": watch(a[1])
