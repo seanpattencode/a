@@ -13,22 +13,23 @@ body{background:#000;color:#eee;font:14px system-ui;display:flex;flex-direction:
 .tf{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;visibility:hidden}   /* hidden not display:none: prerender at REAL size */
 .tf.on{visibility:visible}
 .g{color:#6cf;padding:9px 10px 3px;font-size:14px;position:sticky;top:0;background:#0a0a0a}
-.w{display:block;color:#ccc;text-decoration:none;padding:5px 10px;font-size:16px;cursor:pointer;border-left:2px solid #0000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w{display:block;content-visibility:auto;contain-intrinsic-height:auto 45px;color:#ccc;text-decoration:none;padding:5px 10px;font-size:16px;cursor:pointer;border-left:2px solid #0000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .w:hover{background:#161616}.w.sel{background:#fff;color:#000;border-left-color:#6cf}
 #nav{display:flex;align-items:stretch;border-top:1px solid #222;background:#0a0a0a}
 #tg{flex:0 0 17%;font-size:30px}
 .nb{flex:1;border:0;background:none;color:#fff;font-size:44px;padding:14px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .nb:active{background:#fff;color:#000}
 #q{flex:1 1 90px;min-width:70px;margin:8px 2px;background:#000;color:#fff;border:1px solid #333;border-radius:6px;padding:5px 8px;font:19px system-ui}
-.w i{display:block;color:#888;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.w i{display:block;color:#888;font-size:13px;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:420px){#top b,#cw{display:none}#ms{font-size:12px}}
 [hidden]{display:none!important}
 #cw{flex:1;min-width:0;color:#888;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
-<div id=top><b>a fleet</b><div id=cw></div><span id=ms>scanning fleet…</span><span style=color:#555>tap Shift = find — never reaches the shell</span></div>
+<div id=top><b>a fleet</b><div id=cw></div><span id=ms>scanning fleet…</span></div>
 <div id=main><div id=tw></div><div id=s>…</div></div>
-<div id=nav><button class=nb id=tg>☰</button><input id=q placeholder="find any session"><button class=nb id=pv>◀</button><button class=nb id=nx>▶</button></div>
+<div id=nav><button class=nb id=tg>☰</button><input id=q placeholder="Shift to find"><button class=nb id=pv>◀</button><button class=nb id=nx>▶</button></div>
 <script>
-var S=s,Q=q,TW=tw,MS=ms,BAG={},lq='',fms='';
+var S=s,Q=q,TW=tw,MS=ms,BAG,fms='';
 var cur='',sel='',rows=[],ci=0;
 /* prerender +4/-4 hidden iframes: switch = visibility swap */
 var FR={},V=null;
@@ -67,29 +68,29 @@ function sync(){var ae=document.activeElement;
       if(m&&bg&&bg!=='rgb(0, 0, 0)'){var p=cur.match(/^(ssh:[^:]+:)/),tg=(p?p[1]:'')+m[1];
         if(tg!==cur){if(FR[tg])FR[tg].remove();delete FR[cur];FR[cur=tg]=V;setsel(tg);ensure();}return;}}}}catch(e){}}
 setInterval(sync,600);
-/* pane bottoms are chrome: cut at the last footer phrase, keep the ❯-prompt text (glance gold) */
-function chrome(t){var k=-1;for(var m of['⏵⏵','bypass permissions on','plan mode on','accept edits on'])k=Math.max(k,t.lastIndexOf(m));
-  if(k>0)t=t.slice(0,k);return t.replace(/─{8,}/g,' ').replace(/\s+/g,' ').replace(/[ ⏵⏸]+$/,'');}
 var last=null;
-function render(txt){var g='',dev='',n=0;
-  txt.split('\n').forEach(l=>{var p=l.split('\t');if(p.length<3)return;n++;BAG[p[1]]=chrome(p[3]||'');
-    if(p[0]!==dev){dev=p[0];g+='<div class=g>'+esc(dev)+'</div>';}
-    g+='<a class=w data-t="'+esc(p[1])+'">'+esc(p[2]||p[1])+'<i></i></a>';});
-  var nu=g!==last;if(nu){last=g;S.innerHTML=g||'<div class=g>no windows — reachable?</div>';}   /* same list = no rebuild (4s rebuilds flickered); text in BAG */
-  filt();if(nu&&rows.length&&cur!=='@'&&!rows.some(r=>r.dataset.t===sel))open_(rows[0].dataset.t);   /* '@': never yank the working shell */
+function render(txt){var g='',dev='',n=0;BAG={};
+  txt.split('\n').forEach(l=>{var [d,id,w,t='']=l.split('\t');if(w==null)return;n++;
+    t=t.replace(/^(.*)(bypass permissions|plan mode|accept edits) on.*/,'$1').replaceAll('on shift tab to cycle','on').trim();
+    w||=id;var b=w+' '+t;BAG[id]=[t,b,b.toLowerCase()];
+    if(d!==dev){dev=d;g+='<div class=g>'+esc(d)+'</div>';}
+    g+='<a class=w data-t="'+esc(id)+'">'+esc(w)+'<i></i></a>';});
+  var nu=g!==last;if(nu){last=g;S.innerHTML=g||'<div class=g>no windows — reachable?</div>';}   /* rebuilding flickers */
+  filt();if(nu&&!Q.value&&rows.length&&cur!=='@'&&!BAG[cur])open_(rows[0].dataset.t);
   wn2=n;hdr();}
-function pick(t){open_(t);setlist(0);foc();}   /* explicit pick CLOSES the list (Sean 2026-09-25); render()'s auto-open must not */
+function pick(t){open_(t);setlist(0);foc();}
 S.onclick=e=>{var r=e.target.closest('.w');if(r)pick(r.dataset.t);};
 /* find = local substring over label+pane text, <1ms */
-function filt(){var t0=performance.now(),q=Q.value.toLowerCase(),h;rows=[];
+function filt(input){var t0=performance.now(),q=Q.value.toLowerCase(),h;rows=[];
   S.hidden=!q&&localStorage.fwlist!=='1';
   for(var e of S.children){if(e.className==='g'){h=e;h.hidden=q;continue;}
-    var bg=(BAG[e.dataset.t]||'').trim(),b=e.firstChild.textContent+' '+bg,i=q?b.toLowerCase().indexOf(q):-1;
-    e.hidden=q&&i<0;e.lastChild.textContent=q?i<0?'':'…'+b.substr(i>24?i-24:0,90):bg.slice(-(innerWidth/6|0));
-    if(!e.hidden){rows.push(e);h.hidden=0;}}
-  if(q!==lq){lq=q;ci=0;}ci=Math.min(ci,rows.length-1);
-  q?mark():hl();fms=(performance.now()-t0).toFixed(2);hdr();}
-function mark(){rows.forEach((r,i)=>r.classList.toggle('sel',i===ci));if(rows[ci])rows[ci].scrollIntoView({block:'nearest'});}
+    var [bg,b,lower]=BAG[e.dataset.t],i=q?lower.lastIndexOf(q):0;
+    if(i<0){if(!e.hidden)e.hidden=true;continue;}e.hidden=false;
+    e.lastChild.textContent=q?'…'+b.substr(Math.max(0,i-24),90):bg.slice(-(innerWidth/6|0));
+    rows.push(e);if(h){h.hidden=0;h=null;}}
+  if(input||!rows[ci])ci=0;
+  q?mark():hl();fms=(performance.now()-t0).toFixed(3);hdr();}
+function mark(){rows.forEach((r,i)=>r.classList.toggle('sel',i===ci));rows[ci]?.scrollIntoView({block:'nearest'});}
 Q.oninput=filt;Q.onfocus=()=>poll(1);
 function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);}
 open_(new URLSearchParams(location.search).get('w')||localStorage.fwsel||'@');   /* ?w=<target> preselects (tasks-board stream press); else last window, else bare local tmux — a live shell at t=0 */
