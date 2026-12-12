@@ -77,6 +77,7 @@ static void jcmd_fill(char*b,int cont,const char*wd,const char*extra){
     if(extra&&extra[0]){char xf[P];snprintf(xf,P,"%s/a_xtra_%d.txt",TMP,(int)getpid());writef(xf,extra);
         snprintf(xsuf,512," \"$(cat '%s')\"",xf);}
     const char*ag=getenv("A_AGENT"),*md=getenv("A_MODEL"),*ef=getenv("A_EFFORT");if(!ag||!*ag)ag=cfget("m_agent");if(!*ag)ag="claude";if(!md||!*md)md=cfget("m_model");if(!ef||!*ef)ef=cfget("m_effort");char run[B];
+    if(!strncmp(md,"gpt",3))ag="codex";else if(!strncmp(md,"gemini",6)){ag="agy";ef="";}   /* the model id names its agent; agy ids carry their effort */
     int by=strcmp(cfget("m_perms"),"ask")!=0;
     if(strstr(ag,"codex"))snprintf(run,B,"codex -c model_reasoning_effort=\"%s\" --model %s%s%s",*ef?ef:"max",*md?md:"gpt-6-astra",by?" --dangerously-bypass-approvals-and-sandbox":"",xsuf);
     else if(strstr(ag,"agy")||strstr(ag,"gemini"))snprintf(run,B,"agy%s%s%s%s%s%s%s",*md?" --model ":"",md,*ef?" --effort ":"",ef,by?" --dangerously-skip-permissions":"",*xsuf?" -i":"",xsuf);   /* stale m_agent=gemini heals here */

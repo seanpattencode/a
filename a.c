@@ -506,6 +506,7 @@ static int cmd_cat(int c,char**v){perf_disarm();  /* newest first, whole under A
     #undef GA
     return 0;}
 static int cmd_j(int c,char**v){
+    if(c==3&&!strcmp(v[2],"models")){char m[P];snprintf(m,P,"%s/lib/models.py",SDIR);perf_disarm();execlp("python3","python3",m,"l",(char*)0);return 1;}   /* one model id per line, every agent */
     if(c<3||!strcmp(v[2],"rm")||!strcmp(v[2],"watch")||!strcmp(v[2],"-r")||(c==3&&isdigit(*v[2])))return cmd_jobs(c,v);
     if(c>2&&!strcmp(v[2],"-q")){perf_disarm();char ln[B],ob[4096];
         for(fputs("j> ",stdout),fflush(stdout);fgets(ln,B,stdin);fputs("j> ",stdout),fflush(stdout)){
