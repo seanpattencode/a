@@ -943,6 +943,21 @@ static void handle(int c){
         snprintf(src,P,"%s/git/notes/%s",AROOT,name);
         snprintf(dst,P,"%s/%s",ad,name);rename(src,dst);
         sresp(c,200,TP,"ok",2);return;}
+#ifdef __linux__
+    if(!strncmp(req,"GET /art?w=",11)){char d[P],*o;const char*q=strstr(req,"&s=");int n,in=inotify_init();   /* fleet artifact: the newest file in adata/local/art/<tmux window>, sent as "stamp\nname\ntext"; s=<stamp shown> waits for a change. Watches before the look: no write or new folder is missed */
+        snprintf(d,P,"%s/art",DDIR);mkdir(d,0755);inotify_add_watch(in,d,IN_CREATE);
+        snprintf(d+strlen(d),P-strlen(d),"/%d",atoi(req+11));inotify_add_watch(in,d,IN_CLOSE_WRITE|IN_MOVE|IN_DELETE);
+        for(int k=0;;k++){struct dirent*e;struct stat st;long long t,bt=-1;char f[256]="",s[18];unsigned long long h=1;DIR*D=chdir(d)?0:opendir(".");
+            while(D&&(e=readdir(D)))if(e->d_name[0]!='.'&&!stat(e->d_name,&st)&&S_ISREG(st.st_mode)&&(t=st.st_mtim.tv_sec*1000000000LL+st.st_mtim.tv_nsec)>bt){bt=t;snprintf(f,256,"%s",e->d_name);}
+            if(D)closedir(D);size_t bl=0;char*b=*f?readf(f,&bl):0;o=malloc(bl+P+400);
+            n=17+(b?snprintf(o+17,300,"%s\n",f):snprintf(o+17,P+300,"\nnothing yet: write a file into %s",d));
+            if(b){memcpy(o+n,b,bl);n+=(int)bl;free(b);}
+            for(int i=17;i<n;i++)h=(h^(unsigned char)o[i])*0x100000001b3ULL;
+            snprintf(s,18,"%016llx\n",h);memcpy(o,s,17);struct pollfd w[2]={{in,POLLIN,0},{c,POLLIN,0}};
+            if(k||!q||strncmp(q+3,s,16))break;
+            free(o);if(poll(w,2,240000)<0||w[1].revents)return;}
+        sresp(c,200,TPC,o,n);return;}
+#endif
     if(!strncmp(req,"GET /op",7)&&(req[7]==' '||req[7]=='?'||req[7]=='\r')){
         const char*qw=strstr(req,"?w=");int idx=(qw&&isdigit((unsigned char)qw[3])&&!strstr(req,"&all"))?atoi(qw+3):-1;
         if(idx>=0){char tc[256];   /* Gate on window existence: comm names vary; dead-agent panes remain. */

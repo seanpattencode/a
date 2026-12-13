@@ -16,18 +16,19 @@ body{background:#000;color:#eee;font:14px system-ui;display:flex;flex-direction:
 .w{display:block;content-visibility:auto;contain-intrinsic-height:auto 45px;color:#ccc;text-decoration:none;padding:5px 10px;font-size:16px;cursor:pointer;border-left:2px solid #0000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .w:hover{background:#161616}.w.sel{background:#fff;color:#000;border-left-color:#6cf}
 #nav{display:flex;align-items:stretch;border-top:1px solid #222;background:#0a0a0a}
-#tg{flex:0 0 17%;font-size:30px}
+#tg,#ab{flex:0 0 17%;font-size:30px}
+#ar{overflow:auto;font:15px monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .nb{flex:1;border:0;background:none;color:#fff;font-size:44px;padding:14px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .nb:active{background:#fff;color:#000}
-#q{flex:1 1 90px;min-width:70px;margin:8px 2px;background:#000;color:#fff;border:1px solid #333;border-radius:6px;padding:5px 8px;font:19px system-ui}
+#q{flex:1 1 40px;min-width:70px;margin:8px 2px;background:#000;color:#fff;border:1px solid #333;border-radius:6px;padding:5px 8px;font:19px system-ui}
 .w i{display:block;color:#888;font-size:13px;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:420px){#top b,#cw{display:none}#ms{font-size:12px}}
 [hidden]{display:none!important}
 #cw{flex:1;min-width:0;color:#888;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <div id=top><b>a fleet</b><div id=cw></div><span id=ms>scanning fleet…</span></div>
-<div id=main><div id=tw></div><div id=s>…</div></div>
-<div id=nav><button class=nb id=tg>☰</button><input id=q placeholder="Shift to find"><button class=nb id=pv>◀</button><button class=nb id=nx>▶</button></div>
+<div id=main><div id=tw></div><div id=ar class=tf></div><div id=s>…</div></div>
+<div id=nav><button class=nb id=tg>☰</button><button class=nb id=ab>▤</button><input id=q placeholder="Shift to find"><button class=nb id=pv>◀</button><button class=nb id=nx>▶</button></div>
 <script>
 var S=s,Q=q,TW=tw,MS=ms,BAG,fms='';
 var cur='',sel='',rows=[],ci=0;
@@ -52,7 +53,7 @@ var swms='',inms='',rtms='',wn2=0,krt=0;   /* meters: sw=switch in=key lag rtt=e
 function hdr(){MS.textContent=(wn2?wn2+' win':'')+(fms?' · find '+fms:'')+(swms?' · sw '+swms:'')+(inms?' · in '+inms:'')+(rtms?' · rtt '+rtms:'')+'ms';}
 function readr(){try{var m=V.contentDocument.getElementById('sb').textContent.match(/r([\d.]+)/);if(m){rtms=m[1];hdr();}}catch(e){}}
 function open_(tg){var t0=performance.now();
-  if(tg!==cur){cur=tg;if(V)V.classList.remove('on');V=frameFor(tg);V.classList.add('on');foc();
+  if(tg!==cur){cur=tg;if(V)V.classList.remove('on');V=frameFor(tg);V.classList.add('on');foc();art();
     swms=(performance.now()-t0).toFixed(2);hdr();}
   setsel(tg);ensure();}
 function setsel(tg){sel=localStorage.fwsel=tg;hl();}
@@ -66,8 +67,14 @@ function sync(){var ae=document.activeElement;
   for(var i=rs.length-1;i>=0&&i>=rs.length-2;i--){var sp=rs[i].children;
     for(var j=0;j<sp.length;j++){var bg=sp[j].style.background,m=sp[j].textContent.match(/^\s*(\d+):/);
       if(m&&bg&&bg!=='rgb(0, 0, 0)'){var p=cur.match(/^(ssh:[^:]+:)/),tg=(p?p[1]:'')+m[1];
-        if(tg!==cur){if(FR[tg])FR[tg].remove();delete FR[cur];FR[cur=tg]=V;setsel(tg);ensure();}return;}}}}catch(e){}}
+        if(tg!==cur){if(FR[tg])FR[tg].remove();delete FR[cur];FR[cur=tg]=V;setsel(tg);ensure();art();}return;}}}}catch(e){}}
 setInterval(sync,600);
+/* artifact: the newest file in adata/local/art/<window>/, held by one wait so a press only unhides it */
+var AC;
+function art(){AC&&AC.abort();ar.textContent='';var a=AC=new AbortController();
+  /^\d+$/.test(cur)&&(function f(s){fetch('/art?w='+cur+'&s='+s,{signal:a.signal}).then(r=>r.ok?r.text():new Promise(()=>{}))
+    .then(x=>{ar.textContent=x.slice(17);f(x.slice(0,16));}).catch(()=>a.signal.aborted||setTimeout(f,3e3,''));})('');}
+ab.onpointerdown=e=>{e.preventDefault();ar.classList.toggle('on');swms=(performance.now()-e.timeStamp).toFixed(2);hdr();};
 var last=null;
 function render(txt){var g='',dev='',n=0;BAG={};
   txt.split('\n').forEach(l=>{var [d,id,w,t='']=l.split('\t');if(w==null)return;n++;
