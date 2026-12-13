@@ -59,6 +59,7 @@ static void fl_off(FLCH *x, int adbtried) {
 }
 
 static int cmd_fleet(int argc, char **argv) { (void)argc; (void)argv; perf_disarm();
+    if(argc>2&&*argv[2]=='a')execlp("a","a","app","/fw",(char*)0);
     if(argc>2&&!strcmp(argv[2],"web")){(void)!system("a ui on >/dev/null 2>&1");bg_exec(OPENER,"http://localhost:1111/fw");puts("\xe2\x9c\x93 localhost:1111/fw \xe2\x80\x94 every device's tmux, one page");return 0;}
     init_db(); load_cfg();                                               
     fln = 0; char cmd[B], ln[128];

@@ -81,7 +81,7 @@ static void gen_icache(void){
     "scp\tsend file to host\n"
     "diff\ttok diff vs main\ncat\twhole codebase as text\nfreq\tusage frequency\n"
     "perf\tcmd time caps\n"
-    "ui\tweb dashboard\n"
+    "ui\tweb dashboard\nfleet app\tevery device's tmux\n"
     "web status\tLLM login status\nweb signin\tLLM auto sign-in\nweb log\tmanual sign-in mode\n"
     "hub add\tadd job\nhub run\trun job\nhub rm\tdrop job\nhub log\tjob logs\n"
     "note\tnotes\nnote l\tlist notes\nnote r\treview notes\nssh add\tadd host\nssh all\twindow per host\n"
