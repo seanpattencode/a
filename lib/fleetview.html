@@ -16,11 +16,11 @@ body{background:#000;color:#eee;font:14px system-ui;display:flex;flex-direction:
 .w{display:block;content-visibility:auto;contain-intrinsic-height:auto 45px;color:#ccc;text-decoration:none;padding:5px 10px;font-size:16px;cursor:pointer;border-left:2px solid #0000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .w:hover{background:#161616}.w.sel{background:#fff;color:#000;border-left-color:#6cf}
 #nav{display:flex;align-items:stretch;border-top:1px solid #222;background:#0a0a0a}
-#tg,#ab{flex:0 0 17%;font-size:30px}
+#tg{flex:0 0 17%;font-size:30px}
 #ar{overflow:auto;font:15px monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .nb{flex:1;border:0;background:none;color:#fff;font-size:44px;padding:14px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .nb:active{background:#fff;color:#000}
-#q{flex:1 1 40px;min-width:70px;margin:8px 2px;background:#000;color:#fff;border:1px solid #333;border-radius:6px;padding:5px 8px;font:19px system-ui}
+#q{flex:1 1 90px;min-width:70px;margin:8px 2px;background:#000;color:#fff;border:1px solid #333;border-radius:6px;padding:5px 8px;font:19px system-ui}
 .w i{display:block;color:#888;font-size:13px;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:420px){#top b,#cw{display:none}#ms{font-size:12px}}
 [hidden]{display:none!important}
@@ -28,7 +28,7 @@ body{background:#000;color:#eee;font:14px system-ui;display:flex;flex-direction:
 </style>
 <div id=top><b>a fleet</b><div id=cw></div><span id=ms>scanning fleet…</span></div>
 <div id=main><div id=tw></div><div id=ar class=tf></div><div id=s>…</div></div>
-<div id=nav><button class=nb id=tg>☰</button><button class=nb id=ab>▤</button><input id=q placeholder="Shift to find"><button class=nb id=pv>◀</button><button class=nb id=nx>▶</button></div>
+<div id=nav><button class=nb id=tg>⋯</button><input id=q placeholder="find or command"><button class=nb id=nx>▶</button></div>
 <script>
 var S=s,Q=q,TW=tw,MS=ms,BAG,fms='';
 var cur='',sel='',rows=[],ci=0;
@@ -74,7 +74,8 @@ var AC;
 function art(){AC&&AC.abort();ar.textContent='';var a=AC=new AbortController();
   /^\d+$/.test(cur)&&(function f(s){fetch('/art?w='+cur+'&s='+s,{signal:a.signal}).then(r=>r.ok?r.text():new Promise(()=>{}))
     .then(x=>{ar.textContent=x.slice(17);f(x.slice(0,16));}).catch(()=>a.signal.aborted||setTimeout(f,3e3,''));})('');}
-ab.onpointerdown=e=>{e.preventDefault();ar.classList.toggle('on');swms=(performance.now()-e.timeStamp).toFixed(2);hdr();};
+/* commands: rows the box matches by first letters */
+var CM={artifact:()=>ar.classList.toggle('on'),prev:()=>move(-1)},CH=Object.keys(CM).map(c=>'<a class=w data-t='+c+'>'+c+'</a>').join('');
 var last=null;
 function render(txt){var g='',dev='',n=0;BAG={};
   txt.split('\n').forEach(l=>{var [d,id,w,t='']=l.split('\t');if(w==null)return;n++;
@@ -82,15 +83,16 @@ function render(txt){var g='',dev='',n=0;BAG={};
     w||=id;var b=w+' '+t;BAG[id]=[t,b,b.toLowerCase()];
     if(d!==dev){dev=d;g+='<div class=g>'+esc(d)+'</div>';}
     g+='<a class=w data-t="'+esc(id)+'">'+esc(w)+'<i></i></a>';});
-  var nu=g!==last;if(nu){last=g;S.innerHTML=g||'<div class=g>no windows — reachable?</div>';}   /* rebuilding flickers */
+  var nu=g!==last;if(nu){last=g;S.innerHTML=CH+(g||'<div class=g>no windows — reachable?</div>');}   /* rebuilding flickers */
   filt();if(nu&&!Q.value&&rows.length&&cur!=='@'&&!BAG[cur])open_(rows[0].dataset.t);
   wn2=n;hdr();}
-function pick(t){open_(t);setlist(0);foc();}
+function pick(t){setlist(0);CM[t]?CM[t]():open_(t);foc();}
 S.onclick=e=>{var r=e.target.closest('.w');if(r)pick(r.dataset.t);};
 /* find = local substring over label+pane text, <1ms */
 function filt(input){var t0=performance.now(),q=Q.value.toLowerCase(),h;rows=[];
   S.hidden=!q&&localStorage.fwlist!=='1';
   for(var e of S.children){if(e.className==='g'){h=e;h.hidden=q;continue;}
+    var c=e.dataset.t;if(CM[c]){(e.hidden=!c.startsWith(q))||q&&rows.push(e);continue;}
     var [bg,b,lower]=BAG[e.dataset.t],i=q?lower.lastIndexOf(q):0;
     if(i<0){if(!e.hidden)e.hidden=true;continue;}e.hidden=false;
     e.lastChild.textContent=q?'…'+b.substr(Math.max(0,i-24),90):bg.slice(-(innerWidth/6|0));
@@ -109,7 +111,7 @@ document.addEventListener('keydown',e=>{var k=e.key,d={j:1,ArrowDown:1,k:-1,Arro
   if(k==='Enter')return pick(rows[ci].dataset.t);
   if(d){e.preventDefault();ci=Math.max(0,Math.min(ci+d,rows.length-1));mark();}});
 /* bare Shift tap = find; any key between down/up disarms. Bare Ctrl INERT (aborted combos read as taps). Hooked into the iframe too */
-function move(d){if(!rows.length)return;ci=(ci+d+rows.length)%rows.length;open_(rows[ci].dataset.t);mark();}
+function move(d){if(!rows.length)return;ci=(ci+d+rows.length)%rows.length;CM[d=rows[ci].dataset.t]||open_(d);mark();}
 var armed=0,dirty=0;
 function tap(e){var c=e.code;
   /* keys must never reach a hidden frame: swallow + refocus */
@@ -123,7 +125,6 @@ function tap(e){var c=e.code;
     if(!dirty){e.preventDefault();e.stopImmediatePropagation();Q.focus();Q.select();}}}
 function hook(w){try{w.addEventListener('keydown',tap,true);w.addEventListener('keyup',tap,true);}catch(e){}}
 hook(window);
-pv.onpointerdown=e=>{e.preventDefault();move(-1);};   
 nx.onpointerdown=e=>{e.preventDefault();move(1);};
 function setlist(on){localStorage.fwlist=on?'1':'0';Q.value='';filt();on&&poll();}
 setlist(localStorage.fwlist?localStorage.fwlist==='1':innerWidth>640);
