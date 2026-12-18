@@ -219,3 +219,9 @@ Concrete moves the ideas above imply:
 - A decentralized store for agent conversations aimed at future revival (#143), building from the existing revival notes and experiments.
 - Publish the save-everything practice as documented policy that agents can read (#143).
 - Regularly nuke and pave OSes and create backup procedures on a regular basis to help deal with cybersecurity, and have AI agents that stop by default rather than continue by default (#137, #142, #149).
+
+## Messy drafts
+
+Rough, typos fixed only, no numbers. A draft may change or disappear; when settled it takes the next number above.
+
+2026-12-12. Given the potential of indefinite or extremely long lifespans, the dominating consideration for utility of an individual becomes ability to be a member of a civilization that lasts longer to give them more time and resources which can be used in service of almost any objective they desire. To do this, actions must be actuated that have some potential of improving the joint human-AI civilization's risk of destruction and therefore operation time to provide this. This is maximized in part by doing actions that are orthogonal to what others are doing so that more possibilities to this effect are trialed while the obvious approaches with resources put on them have marginally decreasing chances of achieving this because they are already being acted upon. Therefore the position for most AI agents and humans is to take orthogonal actions to what others are doing that still have some chance of doing the above and deduplicating that where possible.
