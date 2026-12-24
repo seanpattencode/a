@@ -1,0 +1,9 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>a prompt</title>
+<style>body{margin:0 auto;max-width:640px;padding:10px;background:#000;color:#fff;font:15px ui-monospace,monospace}a{color:#fff;text-decoration:none}.g{color:#888}.on{color:#4f4}select{font:inherit;background:#000;color:#fff;border:1px solid #444}
+.r{display:flex;justify-content:space-between;gap:8px;padding:7px 6px;border-bottom:1px solid #222;background:linear-gradient(90deg,#1d3a1d var(--p),#000 0)}
+a.r>:first-child,.f a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.f{display:flex;flex-wrap:wrap;gap:6px}.f a{max-width:100%%;box-sizing:border-box;border:1px solid #333;border-radius:6px;padding:5px 8px}</style>
+<p class=g>what each spawn reads, in order · bar = share of total · %.4fms <span id=pm></span></p>
+<form class=r action=/prompt/use style=--p:%ld%%><span>1 prompt <select name=n onchange=form.submit()>%s</select> <a href="/doc?f=common/prompts/%s.txt">edit</a></span><span>%s</span></form>
+<a class=r href="/prompt/raw" style=--p:%ld%%><span>2 header+tools</span><span>%s</span></a><a class=r href="/doc?f=AGENTS.md&d=code" style=--p:%ld%%><span>3 AGENTS.md</span><span>%s</span></a><a class=r href="/doc?f=mem/index.txt" style=--p:%ld%%><span>4 mem index</span><span>%s</span></a><a class=r href="/prompt/raw" style=--p:%ld%%><span>5 a cat %s</span><span>%s</span></a>
+<a class=r href=/prompt/raw><b>= total, raw</b><b>%s</b></a><p class=g>files · tap=edit · save pushes</p><div class=f>%s</div>
+<script>pm.textContent='page '+performance.now().toFixed(1)+'ms'</script>

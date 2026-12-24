@@ -12,8 +12,6 @@
 #define TH "text/html"
 #define THC "text/html; charset=utf-8"
 #define UM "ui-monospace,monospace"
-#define UE "application/x-www-form-urlencoded"
-#define DOCV "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\">"
 static void sha1(const unsigned char*d,size_t n,unsigned char out[20]){
     uint32_t h0=0x67452301,h1=0xEFCDAB89,h2=0x98BADCFE,h3=0x10325476,h4=0xC3D2E1F0;
     size_t pl=((56-((n+1)%64))%64),tl=n+1+pl+8;
@@ -40,8 +38,6 @@ static const char*mime(const char*p,const char*d){const char*e=strrchr(p,'.');e=
         !strcmp(e,"ico")?"image/x-icon":!strcmp(e,"json")?"application/json":!strcmp(e,"pdf")?"application/pdf":!strcmp(e,"epub")?"application/epub+zip":!strcmp(e,"txt")?TPC:d;}
 #define sfile(c,t,b,l,x) sresph(c,200,t,b,(int)(l),x)
 #define SYNC_HTML "<span style=color:#888>sync <span class=sa>%s</span></span> <button style=\"background:#000;color:#888;border:1px solid #333;padding:0 6px;font:inherit;cursor:pointer\" onclick=\"fetch('/api/sync',{method:'POST'});let p=setInterval(()=>fetch('/api/sync-status').then(r=>r.text()).then(t=>{document.querySelectorAll('.sa').forEach(s=>s.textContent=t);if(t!='syncing')clearInterval(p)}),1000)\">sync</button>"
-/* ARCH #32: navigate on pointerdown; delegated; skips #/onclick */
-#define TAPJS "<script>addEventListener('pointerdown',function(e){var a=e.target.closest('a[href]');if(a&&!a.onclick&&a.getAttribute('href')[0]!='#'){e.preventDefault();a.click()}},true)</script>"
 static int ncmp(const void*a,const void*b){const char*x=strrchr((const char*)a,'_'),*y=strrchr((const char*)b,'_');return strcmp(y?y:"",x?x:"");}
 static int notes_build(char*h,int cap){
     char nd[P];snprintf(nd,P,"%s/git/notes",AROOT);
@@ -113,6 +109,7 @@ static void sresp(int c,int code,const char*ct,const char*body,int bl){sresph(c,
 /* /op,/fw: COOP+COEP gives 5us clocks; global COEP breaks remote assets. */
 static void siso(int c,const char*body,int bl){sresph(c,200,TH,body,bl,"no-store\r\nCross-Origin-Opener-Policy:same-origin\r\nCross-Origin-Embedder-Policy:require-corp");}
 static void sdoc(int c,const char*body,int bl){sresph(c,200,THC,body,bl,"no-cache");}
+static char*tpl(const char*n){char f[P];snprintf(f,P,"%s/lib/%s.html",SDIR,n);char*s=readf(f,NULL);return s?s:"";}   /* a page is lib/<n>.html, a printf template; callers are forked children, so nothing is freed */
 static int scmp(const void*a,const void*b){return strcmp((const char*)a,(const char*)b);}
 static const int*g_bc;
 static int g_bccmp(const void*a,const void*b){int x=*(const int*)a,y=*(const int*)b,d=g_bc[y]-g_bc[x];return d?d:x-y;}
@@ -143,7 +140,7 @@ static void bkfile(const char*nm,char*tf){
     if(access(tf,R_OK))snprintf(tf,P,"%s/books/%s/source.txt",AROOT,nm);}
 static void docpage(int c,const char*rel,const char*body,size_t bl,const char*saved,const char*ds){
     char*h=malloc(bl*6+2048);if(!h){sresp(c,500,TP,"oom",3);return;}
-    int hl=snprintf(h,2048,"<!doctype html><meta name=viewport content=\"width=device-width,initial-scale=1\"><title>%s</title><style>body{margin:0;background:#0b0b0b;color:#ddd;font:22px/1.5 " UM "}form{height:100dvh;display:flex;flex-direction:column}#bar{background:#000;padding:12px 9vw;border-bottom:1px solid #222;display:flex;gap:12px;align-items:center;overflow-wrap:anywhere}#bar b{color:#fff}button{flex:none;background:#222;color:#fff;border:1px solid #555;padding:3px 14px;font:inherit;cursor:pointer}#s{color:#bbb}textarea{width:100%%;flex:1;box-sizing:border-box;background:#0b0b0b;color:#ddd;border:0;outline:none;padding:24px 9vw;font:inherit;resize:none}</style><form method=POST enctype=\"text/plain\" action=\"/doc?f=%s%s\"><div id=bar><b>%s</b><button>save</button><button name=d>download</button><span id=s>%s</span></div><textarea name=b spellcheck=false>",rel,rel,ds,rel,saved?saved:"");
+    int hl=snprintf(h,2048,tpl("doc_edit"),rel,rel,ds,rel,saved?saved:"");
     for(size_t i=0;i<bl;i++){char k=body[i];
         if(k=='<'){memcpy(h+hl,"&lt;",4);hl+=4;}
         else if(k=='&'){memcpy(h+hl,"&amp;",5);hl+=5;}
@@ -360,18 +357,8 @@ static void handle(int c){
             if(tx)AP(o,ol,"<option%s>%s",on?" selected":"",nm);
             AP(fc,fl,"<a href=\"/doc?f=common/prompts/%s\"%s>%s <span class=g>%s</span></a>",b2,on?" class=on":"",nm,ktok(sz,1));}
         clock_gettime(CLOCK_MONOTONIC,&t1);
-        #define R(u,l) "<a class=r href=\"" u "\" style=--p:%ld%%><span>" l "</span><span>%s</span></a>"
-        AP(h,hl,DOCV "<title>a prompt</title>"
-            "<style>body{margin:0 auto;max-width:640px;padding:10px;background:#000;color:#fff;font:15px " UM "}a{color:#fff;text-decoration:none}.g{color:#888}.on{color:#4f4}select{font:inherit;background:#000;color:#fff;border:1px solid #444}"
-            ".r{display:flex;justify-content:space-between;gap:8px;padding:7px 6px;border-bottom:1px solid #222;background:linear-gradient(90deg,#1d3a1d var(--p),#000 0)}"
-            "a.r>:first-child,.f a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.f{display:flex;flex-wrap:wrap;gap:6px}.f a{max-width:100%%;box-sizing:border-box;border:1px solid #333;border-radius:6px;padding:5px 8px}</style>"
-            "<p class=g>what each spawn reads, in order · bar = share of total · %.4fms <span id=pm></span></p>"
-            "<form class=r action=/prompt/use style=--p:%ld%%><span>1 prompt <select name=n onchange=form.submit()>%s</select> <a href=\"/doc?f=common/prompts/%s.txt\">edit</a></span><span>%s</span></form>"
-            R("/prompt/raw","2 header+tools") R("/doc?f=AGENTS.md&d=code","3 AGENTS.md") R("/doc?f=mem/index.txt","4 mem index") R("/prompt/raw","5 a cat %s")
-            "<a class=r href=/prompt/raw><b>= total, raw</b><b>%s</b></a><p class=g>files · tap=edit · save pushes</p><div class=f>%s</div>"
-            "<script>pm.textContent='page '+performance.now().toFixed(1)+'ms'</script>",
+        AP(h,hl,tpl("prompt_page"),
             (double)(t1.tv_sec-t0.tv_sec)*1e3+(double)(t1.tv_nsec-t0.tv_nsec)/1e6,pb*100/T,o,act,ktok(pb,2),ht*100/T,ktok(ht,3),ag*100/T,ktok(ag,4),mi*100/T,ktok(mi,5),ca*100/T,cs,ktok(ca,6),ktok(T,7),fc);
-        #undef R
         #undef AP
         #undef FSZ
         sdoc(c,h,hl);return;}
@@ -529,29 +516,7 @@ static void handle(int c){
                         bn[j]=0;for(int i=0;i<n;i++)if(!strcmp(names[i],bn)){cnt[i]++;break;}}
                     free(lg);}g_bc=cnt;}
                 if(!alp)qsort(idx,(size_t)n,sizeof(int),g_bccmp);}
-            int cap=1<<20;char*h=malloc((size_t)cap);int hl=snprintf(h,(size_t)cap,
-                DOCV ""
-                "<style>body{background:#0b0b0b;color:#ddd;margin:0 0 160px;font:18px/1.35 system-ui}h3{color:#fff;padding:14px 16px 6px;margin:0}"
-                ".r{display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid #1a1a1a}.r:hover{background:#161616}"
-                ".t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;text-decoration:none}.r.x .t{color:#666}.r.x .t:after{content:\" \xc2\xb7 no txt\";color:#c33}"
-                ".c{flex:none;color:#999;font-size:26px;padding:0 10px}.m{display:none}.m.on{display:flex;flex-wrap:wrap;gap:8px;position:fixed;left:0;right:0;bottom:152px;padding:12px 16px;background:#161616;border-top:1px solid #333;z-index:9}.m a{color:#fff;text-decoration:none;padding:10px 16px;border:1px solid #444;border-radius:8px;font-size:18px}"
-                ".h{position:sticky;top:0;background:#0b0b0b;color:#fff;font-weight:700;font-size:15px;letter-spacing:.09em;text-transform:uppercase;padding:16px 16px 5px;border-bottom:1px solid #1a1a1a}"
-                ".r.in{padding-left:30px}#bb{position:fixed;left:0;right:0;bottom:0;padding:4px 16px 10px;background:#0b0b0b;border-top:1px solid #1a1a1a;z-index:9}.nav{padding:4px 0;font-size:17px}.nav a{color:#888;text-decoration:none;margin-right:14px}.nav a.on{color:#fff;font-weight:600}"
-                "#q,#ab{display:block;box-sizing:border-box;width:100%%;margin:6px 0;padding:9px 12px;background:#161616;color:#fff;border:1px solid #2a2a2a;border-radius:8px;font:18px system-ui;outline:none}#qms{float:right;color:#555;font:11px " UM "}</style>"
-                "<script>function _ax(e){var a=e.target.closest('a.x');if(!a)return;e.preventDefault();e.stopImmediatePropagation();"
-                "if(e.type!='pointerdown')return;fetch(a.href).then(function(r){if(r.ok){a.closest('.r').style.opacity=.35;a.outerHTML='<span class=c>\xe2\x9c\x93 archived</span>'}else a.textContent='\xe2\x9c\x97'},function(){a.textContent='\xe2\x9c\x97'})}"
-                "addEventListener('pointerdown',_ax,true);addEventListener('click',_ax,true);"
-                "addEventListener('pointerdown',function(e){var o=e.target.closest('.o'),m=o&&o.nextSibling,w=m&&m.classList.contains('on');if(!o&&e.target.closest('.m'))return;document.querySelectorAll('.m.on').forEach(function(x){x.classList.remove('on')});if(o){e.preventDefault();if(!w)m.classList.add('on')}},true)</script>" TAPJS
-                "<h3>books (%d)</h3><div id=bb><div class=nav><a%s href=\"/book\">recent</a><a%s href=\"/book?sort=freq\">by freq</a><a%s href=\"/book?sort=name\">by name</a><a%s href=\"/book?sort=author\">by author</a><span id=qms></span></div>"
-                "<button id=ab onpointerdown=af.click()>+ add book</button><input id=q placeholder=\"type to search\" autofocus></div>"
-                "<script>q.oninput=function(){var t0=performance.now(),v=q.value.toLowerCase(),hd=0,vn=0,ht='';"
-                "document.querySelectorAll('.h,.r').forEach(function(e){if(e.className=='h'){if(hd)hd.style.display=vn?'':'none';hd=e;ht=e.textContent.toLowerCase();vn=0}"
-                "else{var m=(e.textContent+' '+ht).toLowerCase().indexOf(v)>=0;e.style.display=m?'':'none';vn+=m}});"
-                "if(hd)hd.style.display=vn?'':'none';qms.textContent=(performance.now()-t0).toFixed(2)+'ms'};"
-                "q.onkeydown=function(e){if(e.key=='Enter'){var r=document.querySelector('.r:not([style*=none]) a.t');if(r)location=r.href}};"
-                "onkeydown=function(e){if(document.activeElement!=q&&!e.ctrlKey&&!e.metaKey&&(e.key.length==1||e.key=='Backspace'))q.focus()}</script>"
-                "<input id=af type=file multiple hidden><script>async function up(fs){for(var f of fs){var m=f.name.replace(/[^\\w.]+/g,'-');for(var o=0;o<f.size;o+=2e5)await fetch('/up?s='+ +!o+'&n='+m,{method:'POST',body:f.slice(o,o+2e5)}),ab.textContent=m+' '+o;navigator.sendBeacon('/api/omni','q=cmd+a+book+add+${TMPDIR:-/tmp}/'+m)}setTimeout(\"location=''\",999)}af.onchange=()=>up(af.files);"
-                "ondragover=e=>{e.preventDefault();ab.textContent='drop to add book'};ondragleave=e=>{if(!e.relatedTarget)ab.textContent='+ add book'};ondrop=e=>{e.preventDefault();ab.textContent='+ add book';if(e.dataTransfer.files.length)up(e.dataTransfer.files)}</script>",
+            int cap=1<<20;char*h=malloc((size_t)cap);int hl=snprintf(h,(size_t)cap,tpl("book_list"),
                 n,rc?" class=on":"",fr?" class=on":"",alp?" class=on":"",au?" class=on":"");
             const char*ex[]={"pdf","epub","azw3","mobi","docx",0};char pk[96]="";
             for(int ii=0;ii<n&&hl<cap-2048;ii++){int i=idx[ii];
@@ -574,9 +539,9 @@ static void handle(int c){
         if(!txt){struct stat bst;int local=!stat(bdir,&bst)&&S_ISDIR(bst.st_mode);  /* book here but no transcript = needs transcribe, NOT a pull loop */
             char x[1];int reg=bkcol(nm,1,x,1)>=0;
             if(reg&&!local){if(!fork()){signal(SIGCHLD,SIG_DFL);int z=open("/dev/null",O_WRONLY);if(z>=0){dup2(z,1);dup2(z,2);}execlp("a","a","book","pull",nm,(char*)0);_exit(1);}
-                char b[512];int bl=snprintf(b,512,"<!doctype html><meta charset=utf-8><meta http-equiv=refresh content=5><body style=\"background:#0b0b0b;color:#fff;font:16px " UM ";padding:40px\">syncing %s from cloud\xe2\x80\xa6 auto-retrying</body>",nm);
+                char b[512];int bl=snprintf(b,512,tpl("book_sync"),nm);
                 sdoc(c,b,bl);return;}
-            char b[640];int bl=snprintf(b,640,"<!doctype html><meta charset=utf-8><body style=\"background:#0b0b0b;color:#ddd;font:16px/1.5 " UM ";padding:40px\"><b style=color:#fff>%s</b> is here but not transcribed yet \xe2\x80\x94 no text to read/search.<br><br>run: <code style=color:#8cf>a book transcribe %s</code> (epub/pdf \xe2\x86\x92 text; free calibre pass, no LLM).<br><br><a href=/book style=color:#888>\xe2\x86\x90 books</a></body>",nm,nm);sdoc(c,b,bl);return;}
+            char b[640];int bl=snprintf(b,640,tpl("book_notext"),nm,nm);sdoc(c,b,bl);return;}
         long pos=bkpos(nm);if(pos<0)pos=0;
         char*esc=malloc(tl*5+1);size_t el=0;  /* escape &<>: text node==file chars, caret offset==file offset */
         for(size_t i=0;i<tl;i++){char ch=txt[i];
@@ -585,98 +550,9 @@ static void handle(int c){
             else if(ch=='>'){memcpy(esc+el,"&gt;",4);el+=4;}
             else esc[el++]=ch;}
         free(txt);
-        size_t cap=el+16384;char*pg=malloc(cap);int hl=snprintf(pg,cap,   /* small cap once truncated the script: snprintf would-be len -> heap garbage served */
-            DOCV ""
-            "<style>html,body{margin:0;background:#0b0b0b;overflow:hidden;height:100%%;touch-action:none;overscroll-behavior:none}::-webkit-scrollbar{display:none}"
-            /* #bk = the reading area; floor(clientHeight/lh) lines, scrollTop steps land on line boundaries */
-            "#bk{position:fixed;top:12px;bottom:120px;left:0;right:0;max-width:680px;margin:0 auto;overflow:hidden;white-space:pre-wrap;overflow-wrap:break-word;color:#ddd;font:21px/1.85 Georgia,serif;padding:0 32px;box-sizing:border-box}"
-            "#tr{position:fixed;bottom:0;left:0;right:0;height:112px;display:flex;align-items:center;background:#000;z-index:9}"
-            "#tr a,#op a{color:#fff;text-decoration:none;padding:0 18px;font:56px/112px " UM "}"
-            "#hud{margin-left:auto;min-width:0;overflow:hidden;white-space:nowrap;color:#999;font:16px/112px " UM ";padding:0 12px;cursor:pointer}"
-            "#mp{display:none;position:fixed;bottom:112px;left:0;right:0;max-width:680px;margin:0 auto;max-height:62vh;overflow:auto;background:#000;color:#fff;font:20px " UM ";z-index:9;scrollbar-color:#666 #000}#mp::-webkit-scrollbar{display:block;width:12px;background:#000}#mp::-webkit-scrollbar-thumb{background:#666}#mh{position:sticky;top:0;background:#000}"
-            "#mp div{padding:10px 12px;border-bottom:1px solid #1a1a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mp b{color:#ccc;font-weight:400;padding:0 10px}::highlight(spk){background:#764;color:#fff}::highlight(fnd){background:#a80;color:#000}"
-            "#fp,#op,#np,#pj{display:none;position:fixed;bottom:112px;left:0;right:0;max-width:680px;margin:0 auto;background:#000;z-index:9;padding:10px 12px;box-sizing:border-box}"
-            "#fq,#nq,#mq,#pn{width:65%%;background:#111;color:#fff;border:1px solid #333;font:22px " UM ";padding:8px 10px}#fc{color:#999;font:22px " UM ";padding-left:12px}#fx{color:#fff;float:right;font:26px/42px " UM ";padding:0 14px}</style>"
-            "<div id=tr><a id=ms>\xe2\x96\xb6</a><a id=mn>\xe2\x9c\x8e</a><a id=mo>\xe2\x8b\xaf</a><div id=hud></div></div><div id=mp></div><div id=op><a id=mc style=display:none>\xe2\x98\xb0</a><a id=ma>+\xe2\x9a\x91</a><a id=mt>\xe2\x9a\x91</a><a id=mf>\xe2\x8c\x95</a></div><div id=fp><input id=fq placeholder=find><span id=fc></span><a id=fx>\xe2\x9c\x95</a></div><div id=pj><input id=pn inputmode=numeric></div><div id=np><input id=nq placeholder=note></div><pre id=bk>");
-        memcpy(pg+hl,esc,el);hl+=(int)el;free(esc);
-        hl+=snprintf(pg+hl,cap-(size_t)hl,  /* browsers split big text into 64K chunk nodes — map (chunk,local)<->global offset */
-            "</pre><script>var N=\"%s\",P=%ld,K=bk,ns=[].slice.call(K.childNodes),T=0,bs=[];"
-            "for(var i=0;i<ns.length;i++){bs.push(T);T+=ns[i].length||0;}"
-            "function C(x,y){var n,o,r;if(document.caretRangeFromPoint){r=document.caretRangeFromPoint(x,y);if(!r)return null;n=r.startContainer;o=r.startOffset;}else if(document.caretPositionFromPoint){r=document.caretPositionFromPoint(x,y);if(!r)return null;n=r.offsetNode;o=r.offset;}else return null;for(var j=0;j<ns.length;j++)if(ns[j]===n)return bs[j]+o;return null;}"
-            "function O(){var r=K.getBoundingClientRect(),o;for(var y=2;y<120;y+=8){o=C(r.left+32,r.top+y);if(o!=null)return o;}return P;}"
-            "function R(f){var i=ns.length-1;while(i>0&&f<bs[i])i--;var g=document.createRange(),k=Math.min(f-bs[i],ns[i].length);g.setStart(ns[i],k);g.setEnd(ns[i],Math.min(k+1,ns[i].length));var c=g.getClientRects()[0]||g.getBoundingClientRect();K.scrollTop+=c.top-K.getBoundingClientRect().top-(lh-c.height)/2;pg=Math.floor((K.scrollTop+1)/ph());}"   /* Floor page index; use a 1-char range at soft wraps; subtract half-leading, add 1 for pixel snapping. */
-            "function U(){hud.textContent='pg '+(pg+1)+'/'+(NP()+1)+(sp&&MD?' \xc2\xb7 '+MD:'');}function US(){U();clearTimeout(st);st=setTimeout(save,500);}"
-            "function save(){var b='pos='+O(),u='/book?n='+encodeURIComponent(N);navigator.sendBeacon?navigator.sendBeacon(u,new Blob([b],{type:'" UE "'})):fetch(u,{method:'POST',headers:{'Content-Type':'" UE "'},body:b});}"
-
-            "var lh=parseFloat(getComputedStyle(K).lineHeight),pg=0,st;"
-            "function fit(){K.style.bottom='120px';K.style.bottom=(120+K.clientHeight%%lh)+'px';}"
-            "function ph(){return Math.max(lh,Math.floor(K.clientHeight/lh)*lh);}"
-            "function NP(){return Math.max(0,Math.ceil((K.scrollHeight-K.clientHeight)/ph()));}"
-            "function G(p){p=Math.max(0,Math.min(p,NP()));K.scrollTop=p*ph();pg=p;US();}"
-            "addEventListener('pointerdown',function(e){G(pg+(e.clientX<innerWidth/3?-1:1));e.preventDefault();});"
-            "addEventListener('wheel',function(e){if(mp.contains(e.target))return;G(pg+(e.deltaY>0?1:-1));e.preventDefault();},{passive:false});"
-            "addEventListener('keydown',function(e){var k=e.key;if(((e.ctrlKey||e.metaKey)&&(k==='f'||k==='F'))||k==='/'){FT(1);e.preventDefault();return}if(k===' '||k==='PageDown'||k==='ArrowRight'||k==='ArrowDown')G(pg+1);else if(k==='b'||k==='PageUp'||k==='ArrowLeft'||k==='ArrowUp')G(pg-1);else return;e.preventDefault();});"
-            "function RS(){fit();R(O());US();}addEventListener('resize',RS);"   /* On viewport resize keep the first visible line, not the page index. */
-            "requestAnimationFrame(function(){fit();if(P>0){R(P);K.scrollTop=pg*ph();}U();});"
-            "addEventListener('pagehide',save);addEventListener('visibilitychange',function(){if(document.hidden)save();});"
-            /* col6 CSV; server owns marks; stop pager events; TX offsets are file offsets. */
-            "var TX=K.textContent,mks=[],MH='',TC='',mw=0;"
-            "function EH(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}"
-            "function MR(t){mks=t?t.split(',').filter(Boolean).map(Number):[];mt.textContent='\xe2\x9a\x91'+(mks.length||'');"
-            "MH=HD('marks')+(mks.map(function(o){return '<div data-o='+o+'><b data-x='+o+'>\xe2\x9c\x95</b>'+EH(TX.substr(o,44).replace(/\\s+/g,' '))+'</div>'}).join('')||'<div>no marks \xe2\x80\x94 +\xe2\x9a\x91 adds this page</div>');mp.innerHTML=MH;mw=1}"
-            "function PP(h,w){mp.innerHTML=h;mp.style.display=mp.style.display=='block'&&mw==w?'none':'block';mw=w}"
-            "function HD(l){return '<div id=mh>'+l+' <input id=mq placeholder=search></div>'}"   /* Sticky list header; filter/Enter select; stop pager key events. */
-            "mp.addEventListener('input',function(){var q=mq.value.toLowerCase(),d=mh.nextSibling;for(;d;d=d.nextSibling)d.style.display=d.textContent.toLowerCase().indexOf(q)<0?'none':''});"
-            "mp.addEventListener('keydown',function(e){e.stopPropagation();if(e.key=='Enter'){var d=mp.querySelector('[data-o]:not([style*=none])');if(d)JR(d)}});"
-            "function MW(b){fetch('/bookmark?n='+encodeURIComponent(N),{method:'POST',headers:{'Content-Type':'" UE "'},body:b}).then(function(r){return r.text()}).then(MR)}"
-            "ma.addEventListener('pointerdown',function(e){e.stopPropagation();e.preventDefault();MW('add='+O())});"
-            "mt.addEventListener('pointerdown',function(e){e.stopPropagation();e.preventDefault();PP(MH,1)});mc.addEventListener('pointerdown',function(e){e.stopPropagation();e.preventDefault();PP(TC,2)});"
-            "var pd,py;mp.addEventListener('pointerdown',function(e){e.stopPropagation();pd=e.target.closest('[data-o]');py=e.clientY;if(e.target.id!='mq')e.preventDefault()});"   /* Act on the pressed row at pointerup; movement/cancel/opening tap must not select. */
-            "mp.addEventListener('pointerup',function(e){var r=e.target.closest('[data-o]');if(!r||r!==pd||Math.abs(e.clientY-py)>8)return;var x=e.target.getAttribute('data-x');if(x){MW('del='+x);return}"
-            "JR(r)});function JR(r){R(+r.getAttribute('data-o'));US();mp.style.display='none'}"   /* the line lands at the top (no page snap: a chapter heading must show); the next flip realigns to pages */
-            "fetch('/bookmark?n='+encodeURIComponent(N)).then(function(r){return r.text()}).then(MR);"
-
-            "fetch('/bookfile?n='+encodeURIComponent(N)+'&f=output/toc.txt').then(function(r){return r.ok?r.text():''}).then(function(t){t=t.split('\\n').filter(Boolean).map(function(l){var i=l.indexOf('\\t');return '<div data-o='+l.slice(0,i)+'>'+EH(l.slice(i+1))+'</div>'}).join('');if(t){TC=HD('contents')+t;mc.style.display=''}});"
-            /* Find across hard wraps: fold TX case/dashes/whitespace, then mark-style jump. */
-            "var FH=[],FI=-1,FV=null;"
-            "function FN(v){FH=[];FI=-1;if(!/\\S/.test(v))return;var q=v.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&').replace(/[\\s\\u2014\\u2013-]+/g,'[\\\\s\\\\u2014\\\\u2013-]+'),rx=new RegExp(q,'gi'),m;while((m=rx.exec(TX))&&FH.length<500)FH.push([m.index,m.index+m[0].length])}"
-            "function FG(d){if(!FH.length){fc.textContent='0/0';return}FI=((FI+d)%%FH.length+FH.length)%%FH.length;var h=FH[FI];try{CSS.highlights.set('fnd',new Highlight(RG(h[0],h[1])))}catch(x){}"
-            "R(h[0]);US();fc.textContent=(FI+1)+'/'+FH.length}"
-            "function FT(s){fp.style.display=s?'block':'none';if(s){fq.focus();fq.select()}else{fq.blur();try{CSS.highlights.delete('fnd')}catch(x){}}}"
-            "mf.addEventListener('pointerdown',function(e){e.stopPropagation();e.preventDefault();FT(fp.style.display!='block')});"
-            "fp.addEventListener('pointerdown',function(e){e.stopPropagation();if(e.target==fx){e.preventDefault();FT(0)}});"
-
-            "mo.addEventListener('pointerdown',function(e){e.stopPropagation();e.preventDefault();op.style.display=op.style.display=='block'?'none':'block'});"
-            "op.addEventListener('pointerdown',function(e){e.stopPropagation()});op.addEventListener('pointerup',function(){op.style.display='none'});"
-            "mn.addEventListener('pointerdown',function(e){e.stopPropagation();e.preventDefault();var s=np.style.display!='block';np.style.display=s?'block':'none';if(s)nq.focus()});"
-            "np.addEventListener('pointerdown',function(e){e.stopPropagation()});"
-            "nq.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Escape')np.style.display='none';else if(e.key==='Enter'&&nq.value.trim()){fetch('/api/omni',{method:'POST',headers:{'Content-Type':'" UE "'},body:'q='+encodeURIComponent('book note '+N+' @'+O()+' '+nq.value.trim())}).then(function(r){return r.text()}).then(function(t){hud.textContent=t.replace(/<[^>]*>/g,'').trim().slice(0,40);setTimeout(U,3000)});nq.value='';np.style.display='none'}});"
-            "fq.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Enter'){if(fq.value!==FV){FV=fq.value;FN(FV)}FG(e.shiftKey?-1:1)}else if(e.key==='Escape')FT(0)});"
-            /* phone has no Escape: ✕ (in fp's handler) closes find; pg x/y tap = page-number jump */
-            "var PH;hud.onpointerdown=function(e){e.preventDefault();var s=pj.style.display!='block';pj.style.display=s?'block':'none';if(s){PH=ph();pn.value='';pn.placeholder='page 1-'+(NP()+1);pn.focus()}};"
-            "pj.onpointerdown=function(e){e.stopPropagation()};"
-            "pn.onkeydown=function(e){e.stopPropagation();if(e.key==='Escape')pj.style.display='none';else if(e.key==='Enter'&&pn.value>0){K.scrollTop=(pn.value-1)*PH;RS();pj.style.display='none';pn.blur()}};"
-            /* APK A.say/_srng, else live a say stderr; highlight chunks; _sdone/X-Next chain. */
-            "var sp=0,cs=0,nx=0,ct='',MD='';function UP(){ms.textContent=sp?'\\u25a0':'\\u25b6';try{window.A&&A.media(sp,N)}catch(x){}U()}"
-            "function SQ(){var r=/(?<=[.!?])\\s+|\\n\\s*\\n+/g,o=[],a=0,m;while(m=r.exec(ct)){if(/\\S/.test(ct.slice(a,m.index)))o.push([a,m.index]);a=r.lastIndex}if(/\\S/.test(ct.slice(a)))o.push([a,ct.length]);return o}"
-            "function SPN(p){fetch('/booksay?n='+encodeURIComponent(N)+'&pos='+p+'&txt=1').then(function(r){nx=+r.headers.get('x-next')||0;return r.text()}).then(function(t){cs=p;ct=t;sp=1;_srng(0,t.length);"
-            "if(window.A&&A.say){try{A.pitch&&A.pitch(''+(localStorage.bkp||.48))}catch(x){}A.say(t);setTimeout(function(){try{MD=A.voice()||MD}catch(x){}U()},1200);UP()}else{UP();LV(p)}})}"
-            "function LV(p){fetch('/booksay?n='+encodeURIComponent(N)+'&pos='+p+'&live=1').then(function(r){var d=r.body.getReader(),x=new TextDecoder(),b='',sq=SQ();"
-            "function st(o2){b+=x.decode(o2.value||new Uint8Array(0),{stream:!o2.done});var L=b.split('\\n');b=o2.done?'':L.pop();"
-            "L.forEach(function(l){l=l.replace(/\\x1b\\[[0-9;]*m/g,'');var v=l.match(/voice=(\\S+)/);if(v){MD=v[1];U()}"
-            "var g=l.match(/\\u25b6 (\\d+)\\/(\\d+)/);if(g&&+g[2]==sq.length&&sq[g[1]-1])_srng(sq[g[1]-1][0],sq[g[1]-1][1])});"
-            "if(o2.done)_sdone();else return d.read().then(st)}return d.read().then(st)})}"
-            "window._sdone=function(){if(sp&&nx&&nx<TX.length)SPN(nx);else{sp=0;UP();try{CSS.highlights.delete('spk')}catch(x){}}};"
-            "function RG(a,b){var g=document.createRange(),i=ns.length-1;while(i>0&&a<bs[i])i--;g.setStart(ns[i],Math.min(a-bs[i],ns[i].length));i=ns.length-1;while(i>0&&b<bs[i])i--;g.setEnd(ns[i],Math.min(b-bs[i],ns[i].length));return g}"
-            "window._srng=function(s,e){try{var g=RG(cs+s,cs+e);CSS.highlights.set('spk',new Highlight(g));var r=g.getBoundingClientRect(),k=K.getBoundingClientRect();if(r.bottom>k.bottom||r.top<k.top){R(cs+s);G(Math.round(K.scrollTop/ph()))}}catch(x){}};"
-            "function SP(x){if(x){window.A&&A.say?A.shush():fetch('/booksay?n='+encodeURIComponent(N)+'&stop=1');sp=0;UP();try{CSS.highlights.delete('spk')}catch(x2){}}else SPN(O())}"
-            "ms.addEventListener('pointerdown',function(e){e.stopPropagation();e.preventDefault();SP(sp)});"
-            "tr.addEventListener('pointerdown',function(e){e.stopPropagation()});"
-            "var pe=document.createElement('b');pe.id='p';pe.play=function(){SP(0)};pe.pause=function(){SP(1)};document.body.appendChild(pe);"
-            /* android pitch slider (apk A.pitch bridge; persisted, applies from the next chunk) */
-            "if(window.A&&A.pitch){var pr=document.createElement('input');pr.type='range';pr.min=.3;pr.max=1.2;pr.step=.02;pr.value=localStorage.bkp||.48;pr.style.cssText='width:42%%;align-self:center';pr.oninput=function(){localStorage.bkp=pr.value;try{A.pitch(''+pr.value)}catch(x){}hud.textContent='pitch '+pr.value};var pl2=document.createElement('b');pl2.textContent='pitch';pl2.style.cssText='color:#999;font:16px system-ui;align-self:center;padding-left:8px';op.appendChild(pl2);op.appendChild(pr)}"
-            "</script>",nm,pos);
-        sdoc(c,pg,hl);free(pg);return;}
+        char*t=tpl("book_read"),*q=strstr(t,"%s");size_t cap=el+strlen(t)+256;char*o=malloc(cap);int hl=0;   /* cap from the template: a fixed cap once cut the script short */
+        if(q){*q=0;hl=snprintf(o,cap,t,nm,pos);memcpy(o+hl,esc,el);hl+=(int)el;hl+=snprintf(o+hl,cap-(size_t)hl,q+2,nm,pos);}   /* text goes in at the first %s by memcpy: printf %s was 0.08 ms slower on 0.5 MB */
+        sdoc(c,o,hl);return;}
     if(!strncmp(req,"GET /bookfile",13)){char nm[128];qn(req,nm);
         char rel[P];if(!bkok(nm)||!docrel(req,rel)){sresp(c,400,TP,"bad book",8);return;}
         char fp[P];snprintf(fp,P,"%s/books/%s/%s",AROOT,nm,rel);
@@ -711,7 +587,7 @@ static void handle(int c){
         sresp(c,204,TP,"",0);return;}
     if(!strncmp(req,"GET /docs",9)){
         char*h=malloc(1<<18);if(!h){sresp(c,500,TP,"oom",3);return;}
-        int hl=snprintf(h,1<<18,"<!doctype html><meta name=viewport content=\"width=device-width,initial-scale=1\"><title>docs</title><style>body{background:#0b0b0b;color:#ddd;margin:24px 9vw;overflow-wrap:anywhere;font:22px/1.6 " UM "}h3{color:#fff;padding:12px 16px 4px;margin:0}a{display:block;color:#fff;text-decoration:none;padding:4px 16px}a:hover{background:#161616}</style><a href=# onclick=\"var n=prompt('new adoc filename');if(n)location='/doc?f=adocs/'+n;return false\">+ new adoc</a> <a href=# onclick=\"var n=prompt('new folder name');if(n)fetch('/api/omni',{method:'POST',headers:{'Content-Type':'" UE "'},body:'q=docs mkdir '+encodeURIComponent(n)}).then(function(){location.reload()});return false\">+ new folder</a>" TAPJS);
+        int hl=snprintf(h,1<<18,"%s",tpl("doc_list"));
         char*ar=strstr(req,"arch=1"),*eol=strstr(req,"\r\n");int arch=ar&&eol&&ar<eol;
         const char*dn[]={"mem","adocs"},*da[]={"mem/archive","adocs/archive"};const char**dirs=arch?da:dn;
         hl+=snprintf(h+hl,(size_t)((1<<18)-hl),arch?"<a href=\"/docs\" style=color:#fff>&#9666; back to docs</a>":"<a href=\"/docs?arch=1\" style=color:#555>&#9656; archived</a>");
@@ -809,7 +685,7 @@ static void handle(int c){
         char cmd[B];FILE*pp=0;if(ok){snprintf(cmd,B,"cd '%s' && a diff -- %s 2>&1",f[3],fl);pp=popen(cmd,"r");}
         size_t rc=1<<18,rz=0;char*raw=malloc(rc);if(pp){rz=fread(raw,1,rc-1,pp);pclose(pp);}raw[rz]=0;
         char*nt=strstr(raw,"net:");while(nt&&nt>raw&&nt[-1]!='\n'&&nt[-1]!='m')nt=strstr(nt+4,"net:");size_t nl=nt?strcspn(nt,"\n"):0;
-        size_t oc=(rz+nl)*8+1024,ol;char*o=malloc(oc);ol=(size_t)snprintf(o,oc,"<!doctype html><meta charset=utf-8><style>body{margin:0;padding:16px 16px 80px;background:#000;color:#fff;font:15px/1.4 " UM ";white-space:pre-wrap;word-break:break-word}</style>");
+        size_t oc=(rz+nl)*8+1024,ol;char*o=malloc(oc);ol=(size_t)snprintf(o,oc,"%s",tpl("review_diff"));
         for(int pass=0;pass<2;pass++){const char*s=pass?raw:nt;size_t sn=pass?rz:nl;if(!s||!sn)continue;
             for(size_t q=0;q<sn&&ol<oc-80;q++){int ch=(unsigned char)s[q];if(ch==27){char sq[32];int nq=0;for(q++;q<sn&&s[q]!='m'&&nq<31;q++)sq[nq++]=s[q];sq[nq]=0;int cr,cg,cb;
                     if(sscanf(sq,"[48;2;%d;%d;%d",&cr,&cg,&cb)==3)ol+=(size_t)snprintf(o+ol,oc-ol,"<span style=\"background:rgb(%d,%d,%d)\">",cr,cg,cb);else if(!strcmp(sq,"[0"))ol+=(size_t)snprintf(o+ol,oc-ol,"</span>");}
@@ -818,7 +694,7 @@ static void handle(int c){
         if(!ok)ol+=(size_t)snprintf(o+ol,oc-ol,"no &lt;diff&gt; files on that a done");free(raw);free(rl);sresp(c,200,THC,o,(int)ol);free(o);return;}
     if(!strncmp(req,"GET /review/doc?n=",18)){int N=atoi(req+18);const char*kq=strstr(req,"&k=");int K=kq?atoi(kq+3):0;char fp[P]="";rvpath(N,K,fp,P);size_t bl=0;char*b=fp[0]?readf(fp,&bl):0;if(!b){sresp(c,404,TP,"no such document",16);return;}   /* only paths an a done recorded: the server is on the LAN */
         const char*ct=mime(fp,TPC),*cc=strncmp(ct,"text/h",6)?"no-cache":"no-cache\r\nContent-Security-Policy:sandbox allow-scripts";
-        if(!strncmp(ct,TP,10)&&!strstr(req,"&raw=1")){size_t oc=bl*6+512;char*o=malloc(oc);int ol=snprintf(o,oc,DOCV "<style>body{margin:0;padding:16px 16px 80px;background:#000;color:#fff;font:18px/1.5 " UM ";white-space:pre-wrap;word-break:break-word}</style>");
+        if(!strncmp(ct,TP,10)&&!strstr(req,"&raw=1")){size_t oc=bl*6+512;char*o=malloc(oc);int ol=snprintf(o,oc,"%s",tpl("review_doc"));
             for(size_t q=0;q<bl&&ol<(int)oc-8;q++){char ch=b[q];if(ch=='<')ol+=snprintf(o+ol,oc-(size_t)ol,"&lt;");else if(ch=='>')ol+=snprintf(o+ol,oc-(size_t)ol,"&gt;");else if(ch=='&')ol+=snprintf(o+ol,oc-(size_t)ol,"&amp;");else o[ol++]=ch;}
             free(b);b=o;bl=(size_t)ol;ct=THC;}   /* wrap text files dark: transparent body was black-on-black */
         sfile(c,ct,b,bl,cc);free(b);return;}
@@ -965,8 +841,7 @@ static void handle(int c){
             FILE*pp=popen(tc,"r");char nm[8]={0};
             if(pp){(void)!fgets(nm,8,pp);pclose(pp);}
             if(strncmp(nm,"ok",2)){
-                static const char NO[]="<!doctype html><style>body{background:#000;color:#fff;font:16px system-ui;text-align:center;padding-top:40vh}a{color:#fff}</style>no agent<br><br><a href=/review>← review</a>";
-                sresp(c,200,TH,NO,sizeof NO-1);return;}}
+                char*no=tpl("term_none");sresp(c,200,TH,no,(int)strlen(no));return;}}
         char tf[P];snprintf(tf,P,"%s/lib/term.html",SDIR);size_t tl=0;char*th=readf(tf,&tl);
         if(th){siso(c,th,(int)tl);free(th);}
         else sresp(c,404,TP,"no term.html",12);

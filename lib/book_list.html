@@ -1,0 +1,22 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<style>body{background:#0b0b0b;color:#ddd;margin:0 0 160px;font:18px/1.35 system-ui}h3{color:#fff;padding:14px 16px 6px;margin:0}
+.r{display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid #1a1a1a}.r:hover{background:#161616}
+.t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;text-decoration:none}.r.x .t{color:#666}.r.x .t:after{content:" · no txt";color:#c33}
+.c{flex:none;color:#999;font-size:26px;padding:0 10px}.m{display:none}.m.on{display:flex;flex-wrap:wrap;gap:8px;position:fixed;left:0;right:0;bottom:152px;padding:12px 16px;background:#161616;border-top:1px solid #333;z-index:9}.m a{color:#fff;text-decoration:none;padding:10px 16px;border:1px solid #444;border-radius:8px;font-size:18px}
+.h{position:sticky;top:0;background:#0b0b0b;color:#fff;font-weight:700;font-size:15px;letter-spacing:.09em;text-transform:uppercase;padding:16px 16px 5px;border-bottom:1px solid #1a1a1a}
+.r.in{padding-left:30px}#bb{position:fixed;left:0;right:0;bottom:0;padding:4px 16px 10px;background:#0b0b0b;border-top:1px solid #1a1a1a;z-index:9}.nav{padding:4px 0;font-size:17px}.nav a{color:#888;text-decoration:none;margin-right:14px}.nav a.on{color:#fff;font-weight:600}
+#q,#ab{display:block;box-sizing:border-box;width:100%%;margin:6px 0;padding:9px 12px;background:#161616;color:#fff;border:1px solid #2a2a2a;border-radius:8px;font:18px system-ui;outline:none}#qms{float:right;color:#555;font:11px ui-monospace,monospace}</style>
+<script>function _ax(e){var a=e.target.closest('a.x');if(!a)return;e.preventDefault();e.stopImmediatePropagation();
+if(e.type!='pointerdown')return;fetch(a.href).then(function(r){if(r.ok){a.closest('.r').style.opacity=.35;a.outerHTML='<span class=c>✓ archived</span>'}else a.textContent='✗'},function(){a.textContent='✗'})}
+addEventListener('pointerdown',_ax,true);addEventListener('click',_ax,true);
+addEventListener('pointerdown',function(e){var o=e.target.closest('.o'),m=o&&o.nextSibling,w=m&&m.classList.contains('on');if(!o&&e.target.closest('.m'))return;document.querySelectorAll('.m.on').forEach(function(x){x.classList.remove('on')});if(o){e.preventDefault();if(!w)m.classList.add('on')}},true)</script><script>/* ARCH #32: navigate on pointerdown; delegated; skips #/onclick */addEventListener('pointerdown',function(e){var a=e.target.closest('a[href]');if(a&&!a.onclick&&a.getAttribute('href')[0]!='#'){e.preventDefault();a.click()}},true)</script>
+<h3>books (%d)</h3><div id=bb><div class=nav><a%s href="/book">recent</a><a%s href="/book?sort=freq">by freq</a><a%s href="/book?sort=name">by name</a><a%s href="/book?sort=author">by author</a><span id=qms></span></div>
+<button id=ab onpointerdown=af.click()>+ add book</button><input id=q placeholder="type to search" autofocus></div>
+<script>q.oninput=function(){var t0=performance.now(),v=q.value.toLowerCase(),hd=0,vn=0,ht='';
+document.querySelectorAll('.h,.r').forEach(function(e){if(e.className=='h'){if(hd)hd.style.display=vn?'':'none';hd=e;ht=e.textContent.toLowerCase();vn=0}
+else{var m=(e.textContent+' '+ht).toLowerCase().indexOf(v)>=0;e.style.display=m?'':'none';vn+=m}});
+if(hd)hd.style.display=vn?'':'none';qms.textContent=(performance.now()-t0).toFixed(2)+'ms'};
+q.onkeydown=function(e){if(e.key=='Enter'){var r=document.querySelector('.r:not([style*=none]) a.t');if(r)location=r.href}};
+onkeydown=function(e){if(document.activeElement!=q&&!e.ctrlKey&&!e.metaKey&&(e.key.length==1||e.key=='Backspace'))q.focus()}</script>
+<input id=af type=file multiple hidden><script>async function up(fs){for(var f of fs){var m=f.name.replace(/[^\w.]+/g,'-');for(var o=0;o<f.size;o+=2e5)await fetch('/up?s='+ +!o+'&n='+m,{method:'POST',body:f.slice(o,o+2e5)}),ab.textContent=m+' '+o;navigator.sendBeacon('/api/omni','q=cmd+a+book+add+${TMPDIR:-/tmp}/'+m)}setTimeout("location=''",999)}af.onchange=()=>up(af.files);
+ondragover=e=>{e.preventDefault();ab.textContent='drop to add book'};ondragleave=e=>{if(!e.relatedTarget)ab.textContent='+ add book'};ondrop=e=>{e.preventDefault();ab.textContent='+ add book';if(e.dataTransfer.files.length)up(e.dataTransfer.files)}</script>
