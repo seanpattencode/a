@@ -66,10 +66,14 @@ static const char *bname(const char *p) { const char *s = strrchr(p, '/'); retur
 
 static int ajoin(char*b,int sz,int argc,char**argv,int from){int l=0;for(int i=from;i<argc;i++)l+=snprintf(b+l,(size_t)(sz-l),"%s%s",i>from?" ":"",argv[i]);return l;}
 
+static void raw_set(struct termios*old,tcflag_t extra){
+    struct termios r;tcgetattr(0,old);r=*old;r.c_lflag&=~(tcflag_t)(ICANON|ECHO|extra);
+    r.c_cc[VMIN]=1;r.c_cc[VTIME]=0;tcsetattr(0,TCSAFLUSH,&r);}
+
 /* bracketed paste = ONE note, any length */
 static void rapid(const char *prompt, void (*fn)(const char*)) {
     if (!isatty(STDIN_FILENO)) return; perf_disarm();
-    struct termios o,r;tcgetattr(0,&o);r=o;r.c_lflag&=~(tcflag_t)(ICANON|ECHO|ISIG);r.c_cc[VMIN]=1;r.c_cc[VTIME]=0;tcsetattr(0,TCSAFLUSH,&r);
+    struct termios o;raw_set(&o,ISIG);
     (void)!write(1,"\x1b[?2004h",8);
     static size_t cap;static char *b;if(!b){cap=65536;b=malloc(cap);}
     #define RFIT do{if(n+2>cap){cap*=2;b=realloc(b,cap);}}while(0)
@@ -99,8 +103,7 @@ static void rapid(const char *prompt, void (*fn)(const char*)) {
 
 
 static struct termios raw_orig;
-static void raw_enter(void){struct termios r;tcgetattr(0,&raw_orig);r=raw_orig;
-    r.c_lflag&=~(tcflag_t)(ICANON|ECHO);r.c_cc[VMIN]=1;r.c_cc[VTIME]=0;tcsetattr(0,TCSAFLUSH,&r);}
+static void raw_enter(void){raw_set(&raw_orig,0);}
 static void raw_exit(void){tcsetattr(0,TCSAFLUSH,&raw_orig);}
 static int raw_key(void){unsigned char c;return read(STDIN_FILENO,&c,1)==1?(int)c:-1;}
 static int raw_line(const char*prompt,char*buf,int sz){
