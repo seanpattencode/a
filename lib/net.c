@@ -100,31 +100,6 @@ static int cmd_login(int argc, char **argv) {
         return 0;}
     puts("a login save|apply|show");return 0;}
 
-static int cmd_sync(int argc, char **argv) { (void)argc;(void)argv;AB;
-    printf("%s\n", SROOT);
-    ensure_adata();
-    sync_repo();
-    char c[B];
-    fflush(stdout);
-    snprintf(c,B,"cd '%s'&&u=$(git remote get-url origin 2>/dev/null);l=$(git log -1 --format='%%cd %%s' --date=format:'%%Y-%%m-%%d %%I:%%M:%%S %%p' 2>/dev/null);"
-        "set -- $(git rev-list --left-right --count @...origin/main 2>/dev/null||echo '? ?');s=synced;[ \"$1$2\" = 00 ]||s=\"\033[31mx NOT synced: $1 to push, $2 to pull\033[0m\";"
-        "[ -n \"$l\" ]||s='empty (no commits yet)';[ -n \"$u\" ]||s='no remote (run: gh auth login, then: a sync)';"
-        "printf '  %%s\\n  Last: %%s\\n  Status: %%s\\n' \"${u:-(no remote)}\" \"${l:-(none)}\" \"$s\";"
-        "for d in common ssh login scan notes workspace adocs tasks cal;do [ -d $d ]&&echo \"  $d: $(find $d -maxdepth 2 -name '*.txt'|wc -l) files\";done",SROOT);
-    (void)!system(c);
-    bg_backup_jsonl();
-    {char rc[64];pcmd("rclone listremotes 2>/dev/null|grep '^a-gdrive2:'|head -1|tr -d ':'",rc,64);rc[strcspn(rc,"\n")]=0;
-    if(rc[0]){char lg[P];snprintf(lg,P,"%s/sync_cloud.log",DDIR);
-        char cd[P],bd[P];snprintf(cd,P,"%s/context",AROOT);snprintf(bd,P,"%s/books",AROOT);mkdirp(cd);mkdirp(bd);
-        snprintf(c,B,"date '+== %%F %%T start';"
-            "rclone copy '%s' '%s:adata/context/' -q -L;rclone copy '%s:adata/context/' '%s' -q;"
-            "cd '%s'||exit;ls -d .[!.]*/ 2>/dev/null|sed -e 's/[][*?{}\\\\]/\\\\&/g' -e 's|^\\.\\(.*\\)/$|- \\1/**|'>\"${TMPDIR:-/tmp}/.bk_arc\";printf '+ */output/*.txt\\n- *\\n'>>\"${TMPDIR:-/tmp}/.bk_arc\";"
-            "rclone copy . '%s:adata/books/' --fast-list --filter '- .*/**' --filter '+ */output/*.txt' --filter '- *' -q -L;rclone copy '%s:adata/books/' . --fast-list --filter-from \"${TMPDIR:-/tmp}/.bk_arc\" -q;" /* fast-list or drive-403 crawl: 900 per-dir lists */
-            "date '+== %%F %%T done'",cd,rc,rc,cd,bd,rc,rc);
-        printf(bg_locked("/tmp/.a_sync_rc.lock",lg,c)?"→ cloud legs running — tail -f %s\n":"→ context+books detached — tail -f %s\n",lg);}}
-    return 0;
-}
-
 static int cmd_update(int argc, char **argv) { AB;
     const char *sub = argc > 2 ? argv[2] : NULL;
     if (sub && (!strcmp(sub,"help")||!strcmp(sub,"-h"))) {

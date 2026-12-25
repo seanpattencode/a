@@ -403,6 +403,7 @@ static const char*EXT[]={"",".py",".c",".sh",".html",0};
 #include "lib/ssh.c"
 #include "lib/scp.c"
 #include "lib/net.c"
+#include "sync.c"
 #include "lib/agent.c"
 #include "lib/file.c"
 #include "lib/cmd.c"

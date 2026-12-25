@@ -116,6 +116,7 @@ qi.oninput=function(){var _t=performance.now(),v=qi.value.toLowerCase();_cs=0;_L
   if(v)pg=pg.filter(function(p){return p[1].indexOf(v)>=0||p[0].slice(1).indexOf(v)>=0});
   var ph=pg.length?'<div class=cr style=margin-top:16px>'+pg.map(function(p){return '<div class=pg data-p="'+p[0]+'" onclick="navpage(this.dataset.p)">'+p[1]+'</div>'}).join('')+'</div>':'';
   var ch='';if(v)ch=_cmds.filter(function(c){return c[0].indexOf(v)>=0}).slice(0,10).map(function(c,i){var w=c[0].slice(0,8)==='web http';return '<div data-c="'+c[0]+'" style="padding:8px 16px;color:'+(i?'#555':'#fff')+';cursor:pointer;font-size:18px" onclick="'+(w?"window.open(this.dataset.c.slice(4),'_blank')":"qi.value=this.dataset.c;omni.requestSubmit()")+'">'+(w?'↗ '+c[0].slice(4):'a '+c[0])+(c[1]?' <span style=color:#333>'+c[1]+'</span>':'')+'</div>'}).join('');
+  if(/^(a )?sync$/.test(v.trim())){ph='';ch='<div class=pg data-c=sync onclick="omni.requestSubmit()">a sync</div>'}
   var raw=qi.value.trim(),ci='',pv=(raw.length>120?raw.slice(0,120)+'…':raw).replace(/</g,'&lt;');
   if(raw&&!/^\d+$/.test(v))
     ci='<div data-a=1 onclick="omni.requestSubmit()" style="padding:10px 16px;color:#fff;cursor:pointer;font-size:18px">↵ → '+(dev.value?dev.value+' · ':'')+AGO[AG][1]+': '+pv+'</div>';
@@ -139,6 +140,7 @@ ocs.onkeydown=function(e){var t=e.target,k=e.key,s=ovs(),i=s.indexOf(t),n=k==='A
 function brg(){return [].slice.call(omni.querySelectorAll('button')).reverse().concat([].map.call(document.querySelectorAll('#bmdash .pg'),function(x){x.tabIndex=0;return x}))}   // below the box in visual order: more ▾, mic, bookmark tiles (bm.js adds them late; folders need a tabindex)
 v_index.addEventListener('focusin',hl);v_index.addEventListener('keydown',function(e){var r=brg(),i=r.indexOf(e.target),k=e.key;if(i<0||e.ctrlKey||e.metaKey||e.altKey)return;if(k==='ArrowDown'){if(r[i+1])r[i+1].focus()}else if(k==='ArrowUp')(r[i-1]||qi).focus();else if(k==='Enter')e.target.click();else if(k==='Escape'||k.length===1&&k!==' ')return qi.focus();else return;e.preventDefault()});
 omni.onsubmit=function(e){e.preventDefault();var raw=qi.value.trim(),v=raw,sh=_sg()[_cs];if(!v){if(sh&&sh.dataset.p)navpage(sh.dataset.p);return}
+  if(v==='a sync')v='sync';
   if(v[0]==='/'&&slash(sh&&sh.dataset.c&&sh.dataset.c[0]==='/'?sh.dataset.c:v,v))return;
   if(sh&&(sh.dataset.n||sh.dataset.g||/^web http/.test(sh.dataset.c))){sh.click();if(sh.dataset.c){qi.value='';qi.oninput()}return}
   var pm=PAGES.filter(function(p){return p[1]===v||p[0]===v||p[0]==='/'+v||p[0]==='#'+v});if(pm.length){qi.value='';navpage(pm[0][0]);return} 
