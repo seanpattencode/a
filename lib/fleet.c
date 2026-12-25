@@ -1,18 +1,16 @@
 /* ssh+adb race: ssh wins, adb buffers until its ssh sibling settles; cache adata/local/fleet.txt mirrors GET /fleet */
 #define FWIRE 4096                                                       /* a ssh's remote buffer = the scanner ceiling */
-static int f_b64(const char *in, char *out, size_t cap) {
-    static const char T[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    int n = (int)strlen(in), o = 0;
-    out[0] = 0; if ((size_t)(n + 2) / 3 * 4 + 1 > cap) return 0;
-    for (int i = 0; i < n; i += 3) {
-        unsigned v = (unsigned)(unsigned char)in[i] << 16;
-        if (i + 1 < n) v |= (unsigned)(unsigned char)in[i + 1] << 8;
-        if (i + 2 < n) v |= (unsigned)(unsigned char)in[i + 2];
-        out[o++] = T[(v >> 18) & 63]; out[o++] = T[(v >> 12) & 63];
-        out[o++] = (i + 1 < n) ? T[(v >> 6) & 63] : '='; out[o++] = (i + 2 < n) ? T[v & 63] : '=';
-    }
-    out[o] = 0; return 1;
-}
+static int f_b64(const void*data,size_t n,char*out,size_t cap){
+    static const char T[]="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const unsigned char*s=data;
+    if((n+2)/3*4>=cap)return 0;
+    for(size_t i=0;i<n;i+=3){
+        unsigned v=(unsigned)s[i]<<16;
+        if(i+1<n)v|=(unsigned)s[i+1]<<8;
+        if(i+2<n)v|=s[i+2];
+        *out++=T[v>>18];*out++=T[v>>12&63];
+        *out++=i+1<n?T[v>>6&63]:'=';*out++=i+2<n?T[v&63]:'=';}
+    *out=0;return 1;}
 
 /* resolve the session's pane: sid procs + codex fd-holders -> climb ppids; $s = sid, $i = pane or empty */
 #define FSID "s=$(printf %%s '%s'|tr -d '[]');L=$(tmux list-panes -a -F '#{pane_pid} #{pane_id}' 2>/dev/null);i=;" \
@@ -24,7 +22,7 @@ static int f_sh(const char *host, const char *sc) {                     /* run s
     int pf[2]; if (pipe(pf)) return -1; pid_t pid = fork(); if (pid < 0) { close(pf[0]); close(pf[1]); return -1; }
     if (!pid) { setsid(); dup2(pf[1], 1); close(pf[0]); close(pf[1]); int dn = open("/dev/null", O_RDWR); if (dn >= 0) { dup2(dn, 0); dup2(dn, 2); if (dn > 2) close(dn); }
         if (strcmp(host, DEV)) { static char b6[FWIRE], cm[FWIRE + 64];
-            if (!f_b64(sc, b6, FWIRE - 64)) _exit(127);
+            if (!f_b64(sc,strlen(sc),b6,FWIRE-64)) _exit(127);
             snprintf(cm, sizeof cm, "echo %s|base64 -d|bash", b6);
             if (strlen(cm) >= FWIRE) _exit(127);   /* die visible: truncated scanner must not answer */
             execlp("a", "a", "ssh", host, cm, (char *)0); }

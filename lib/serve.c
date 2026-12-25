@@ -159,33 +159,24 @@ static int docls(char*h,int hl,const char*rel,int off){
         free(nm[i]);}
     if(n>0)free(nm);
     return hl;}
+static int f_b64(const void*,size_t,char*,size_t);
 static int ws_upgrade(int c,const char*req){
-    const char*k=strstr(req,"Sec-WebSocket-Key: ");if(!k)return 0;
-    k+=19;char key[64];int i=0;while(k[i]&&k[i]!='\r'&&i<60){key[i]=k[i];i++;}
-    snprintf(key+i,(size_t)(64-i),"258EAFA5-E914-47DA-95CA-C5AB0DC85B11");
-    unsigned char sha[20];sha1((unsigned char*)key,(size_t)(i+36),sha);
-    static const char*b64="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    char acc[32];int j=0;
-    for(int p=0;p<18;p+=3){unsigned v=(unsigned)(sha[p]<<16|sha[p+1]<<8|sha[p+2]);
-        acc[j++]=b64[v>>18&63];acc[j++]=b64[v>>12&63];acc[j++]=b64[v>>6&63];acc[j++]=b64[v&63];}
-    {unsigned v=(unsigned)(sha[18]<<16|sha[19]<<8);acc[j++]=b64[v>>18&63];acc[j++]=b64[v>>12&63];acc[j++]=b64[v>>6&63];acc[j++]='=';}
-    acc[j]=0;
-    char r[256];int rl=snprintf(r,256,"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: %s\r\n\r\n",acc);
-    (void)!write(c,r,(size_t)rl);return 1;
+    const char*k=strstr(req,"Sec-WebSocket-Key: ");if(!k||strcspn(k+19,"\r")!=24)return 0;
+    char key[61],acc[29];unsigned char sha[20];
+    snprintf(key,61,"%.24s258EAFA5-E914-47DA-95CA-C5AB0DC85B11",k+19);
+    sha1((unsigned char*)key,60,sha);f_b64(sha,20,acc,29);
+    return dprintf(c,"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: %s\r\n\r\n",acc)>0;
 }
 static void ws_send(int c,const char*d,int n,int op){ /* 0x82 binary for term (split UTF-8 must not kill the socket), 0x81 text for ext reload */
-    unsigned char h[10];int hl=2;h[0]=(unsigned char)op;
-    if(n<126){h[1]=(unsigned char)n;}else{h[1]=126;h[2]=(unsigned char)(n>>8);h[3]=(unsigned char)(n&0xFF);hl=4;}
-    (void)!write(c,h,(size_t)hl);(void)!write(c,d,(size_t)n);
-}
+    unsigned char h[]={(unsigned char)op,(unsigned char)(n<126?n:126),(unsigned char)(n>>8),(unsigned char)n};
+    (void)!write(c,h,n<126?2:4);(void)!write(c,d,(size_t)n);}
 static int ws_recv(int c,char*buf,int bsz){
-    unsigned char h[2];if(read(c,h,2)!=2)return -1;
-    int op=h[0]&0x0F,mask=h[1]&0x80,len=h[1]&0x7F;
-    if(op==8)return -1;
-    if(len==126){unsigned char e[2];(void)!read(c,e,2);len=(e[0]<<8)|e[1];}
+    unsigned char h[2];if(recv(c,h,2,MSG_WAITALL)!=2||(h[0]&15)==8)return -1;
+    int mask=h[1]&128,len=h[1]&127;
+    if(len==126){uint16_t n;if(recv(c,&n,2,MSG_WAITALL)!=2)return -1;len=ntohs(n);}
     if(len>=bsz)len=bsz-1;
-    unsigned char mk[4]={0,0,0,0};if(mask)(void)!read(c,mk,4);
-    (void)!read(c,buf,(size_t)len);
+    unsigned char mk[4];if(mask&&recv(c,mk,4,MSG_WAITALL)!=4)return -1;
+    if(recv(c,buf,(size_t)len,MSG_WAITALL)!=len)return -1;
     if(mask)for(int i=0;i<len;i++)buf[i]^=(char)mk[i%4];
     buf[len]=0;return len;
 }
@@ -366,14 +357,20 @@ static void handle(int c){
         char uf[P];struct stat us;snprintf(uf,P,"%s/lib/ui_full.html",SDIR);   /* regen when page newer than cache (boot-freeze bug) */
         if(shlen&&!stat(uf,&us)&&us.st_mtime>=sgen_t)html_gen();
         if(shlen)sresp(c,200,TH,shtml,shlen);else sresp(c,503,TP,"starting",8);return;}
+    if(!strncmp(req,"GET /chain ",11)&&ws_upgrade(c,req)){
+        char b[8]="status",*m;do{
+            int status=!strcmp(b,"status");
+            if(!status&&strcmp(b,"create"))return;
+            if(status||!chain(1,&m)||errno==EEXIST)chain(-1,&m);
+            ws_send(c,m,(int)strlen(m),129);
+        }while(poll(&(struct pollfd){c,POLLIN,0},1,-1)>0&&ws_recv(c,b,8)==6);return;}
     int lease=!strncmp(req,"GET /shell?",11);
     if((lease||!strncmp(req,"GET /ws",7))&&(strstr(req,"Upgrade: websocket")||strstr(req,"upgrade: websocket"))){
-        char tgt[64]={0};const char*qw=strstr(req,"?w=");
-        if(qw){qw+=3;int j=0;for(int i=0;qw[i]&&qw[i]!=' '&&qw[i]!='&'&&qw[i]!='\r'&&j<63;i++){
-            if(qw[i]=='%'&&qw[i+1]&&qw[i+2]){char x[3]={qw[i+1],qw[i+2],0};tgt[j++]=(char)strtol(x,NULL,16);i+=2;}
-            else tgt[j++]=qw[i]=='+'?' ':qw[i];}tgt[j]=0;}
         int ttl=lease?atoi(req+11):0;if(lease&&(ttl<1||ttl>600)){sresp(c,400,TP,"1-600 seconds",13);return;}
-        if(ws_upgrade(c,req))ws_term(c,ttl?NULL:tgt,ttl);return;}
+        if(ws_upgrade(c,req)){
+            char tgt[64]="",*q=strstr(req,"?w=");
+            if(q){q+=3;q[strcspn(q," \r")]=0;udec(q,tgt,64);}
+            ws_term(c,ttl?NULL:tgt,ttl);}return;}
     if(!strncmp(req,"GET /bm",7)&&(req[7]==' '||req[7]=='?')){const char*q=req+7;int js=!strncmp(q,"?js",3),tx=!strncmp(q,"?txt",4),cr=!strncmp(q,"?chrome",7);char fp[P];
         snprintf(fp,P,cr?"%s/local/bm_chrome.json":tx?"%s/bookmarks.txt":js?"%s/common/bm.js":"%s/common/bm.html",cr?AROOT:SROOT);
         size_t fl=0;char*d=readf(fp,&fl);if(!d){sresp(c,404,TP,"x",1);return;}
