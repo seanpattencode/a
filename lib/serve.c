@@ -31,7 +31,7 @@ static void sha1(const unsigned char*d,size_t n,unsigned char out[20]){
 }
 static char shtml[4<<20],smdl[8192];static int shlen;static time_t sgen_t;
 static char sdr[P]; /* a serve <port> <dir> = static site only; UI (incl /ws shell) never exposed */
-static char RB[512];static int RL,rmt;   /* red REMOTE banner (RL bytes), rmt = RL when the viewer is remote (Sean 2026-10-03) */
+static char RB[512];static int RL,rmt; /* Remote banner length. */
 static const char*mime(const char*p,const char*d){const char*e=strrchr(p,'.');e=e?e+1:"";
     return !strcmp(e,"html")?THC:!strcmp(e,"css")?"text/css":!strcmp(e,"js")?"text/javascript":
         !strcmp(e,"png")?"image/png":!strcmp(e,"svg")?"image/svg+xml":!strcmp(e,"jpg")||!strcmp(e,"jpeg")?"image/jpeg":
@@ -109,7 +109,7 @@ static void sresp(int c,int code,const char*ct,const char*body,int bl){sresph(c,
 /* /op,/fw: COOP+COEP gives 5us clocks; global COEP breaks remote assets. */
 static void siso(int c,const char*body,int bl){sresph(c,200,TH,body,bl,"no-store\r\nCross-Origin-Opener-Policy:same-origin\r\nCross-Origin-Embedder-Policy:require-corp");}
 static void sdoc(int c,const char*body,int bl){sresph(c,200,THC,body,bl,"no-cache");}
-static char*tpl(const char*n){char f[P];snprintf(f,P,"%s/lib/%s.html",SDIR,n);char*s=readf(f,NULL);return s?s:"";}   /* a page is lib/<n>.html, a printf template; callers are forked children, so nothing is freed */
+static char*tpl(const char*n){char f[P];snprintf(f,P,"%s/lib/%s.html",SDIR,n);char*s=readf(f,NULL);return s?s:"";} /* Forked request owns template. */
 static int scmp(const void*a,const void*b){return strcmp((const char*)a,(const char*)b);}
 static const int*g_bc;
 static int g_bccmp(const void*a,const void*b){int x=*(const int*)a,y=*(const int*)b,d=g_bc[y]-g_bc[x];return d?d:x-y;}
@@ -148,7 +148,7 @@ static void docpage(int c,const char*rel,const char*body,size_t bl,const char*sa
     memcpy(h+hl,"</textarea></form>",18);hl+=18;
     sdoc(c,h,hl);free(h);}
 static int docls(char*h,int hl,const char*rel,int off){
-    char dp[P];snprintf(dp,P,"%s/%s",SROOT,rel);struct dirent**nm;int n=scandir(dp,&nm,0,alphasort);   /* d_name is 256: a 96-byte copy truncated a 107-char adoc name into a dead link (2026-10-08) */
+    char dp[P];snprintf(dp,P,"%s/%s",SROOT,rel);struct dirent**nm;int n=scandir(dp,&nm,0,alphasort);
     for(int i=0;i<n;i++){const char*nmi=nm[i]->d_name;
         if(nmi[0]!='.'&&hl<(1<<18)-512){char r2[P];snprintf(r2,P,"%s/%s",rel,nmi);
         char fp[P];snprintf(fp,P,"%s/%s",SROOT,r2);struct stat st;
@@ -167,12 +167,13 @@ static int ws_upgrade(int c,const char*req){
     sha1((unsigned char*)key,60,sha);f_b64(sha,20,acc,29);
     return dprintf(c,"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: %s\r\n\r\n",acc)>0;
 }
-static void ws_send(int c,const char*d,int n,int op){ /* 0x82 binary for term (split UTF-8 must not kill the socket), 0x81 text for ext reload */
+static void ws_send(int c,const char*d,int n,int op){ /* Binary preserves split UTF-8. */
     unsigned char h[]={(unsigned char)op,(unsigned char)(n<126?n:126),(unsigned char)(n>>8),(unsigned char)n};
     (void)!write(c,h,n<126?2:4);(void)!write(c,d,(size_t)n);}
 static int ws_recv(int c,char*buf,int bsz){
     unsigned char h[2];if(recv(c,h,2,MSG_WAITALL)!=2||(h[0]&15)==8)return -1;
     int mask=h[1]&128,len=h[1]&127;
+    if(len==127)return -1;
     if(len==126){uint16_t n;if(recv(c,&n,2,MSG_WAITALL)!=2)return -1;len=ntohs(n);}
     if(len>=bsz)len=bsz-1;
     unsigned char mk[4];if(mask&&recv(c,mk,4,MSG_WAITALL)!=4)return -1;
@@ -242,7 +243,7 @@ done:
     for(int i=0;i<2;i++){if(f[i]>=0)close(f[i]);if(!op)unlink(p[i]);}if(!op)rmdir(dir);
 }
 static void handle(int c){
-    {struct sockaddr_in sa;socklen_t sl=sizeof sa;getsockname(c,(void*)&sa,&sl);rmt=!CYG&&!sdr[0]&&sa.sin_addr.s_addr!=htonl(INADDR_LOOPBACK)?RL:0;}   /* LAN ip or a ssh tunnel (targets 127.0.0.2) = banner on every page; never on a static site */
+    {struct sockaddr_in sa;socklen_t sl=sizeof sa;getsockname(c,(void*)&sa,&sl);rmt=!CYG&&!sdr[0]&&sa.sin_addr.s_addr!=htonl(INADDR_LOOPBACK)?RL:0;} /* Tunnel uses 127.0.0.2. */
     enum {RMAX=1<<20};static char req[RMAX];int rn=0;
     while(rn<RMAX-1){int r=(int)read(c,req+rn,(size_t)(RMAX-1-rn));if(r<=0)break;rn+=r;req[rn]=0;if(strstr(req,"\r\n\r\n"))break;}
     if(rn<=0)return;
@@ -285,7 +286,7 @@ static void handle(int c){
         sresph(c,200,mime(fp,TP),fd2,(int)fl,"no-cache");free(fd2);return;}
     {char*o=strcasestr(req,"\nOrigin: "),*h=strcasestr(req,"\nHost: ");int n=h?(int)strcspn(h+=7,"\r"):0;if(o)o=strchr(o,'\r');   /* browser-set: Sec-Fetch-Site (fetch/img/nav), Origin (ws); ext newtab = cross-site: only GET / doc navs pass */
      if((strcasestr(req,"\nSec-Fetch-Site: cross-site")&&(strncmp(req,"GET / ",6)||!strcasestr(req,"\nSec-Fetch-Dest: document")))||(o&&h&&(o-req<n+2||strncasecmp(o-n,h,(size_t)n)||o[-n-1]!='/'))){sresp(c,403,TP,"cross-site",10);return;}}
-    {char rf[P];snprintf(rf,P,"%s/local/remote",AROOT);   /* serving from another device (Sean 2026-10-04): rf names it; a ssh tunnel ... bg holds 127.0.0.1:11111 -> its :1111 */
+    {char rf[P];snprintf(rf,P,"%s/local/remote",AROOT); /* Tunnel to remote :1111. */
         if(strstr(req," /api/remote")){char h[64];qp(req,"host=",h,64);   /* GET host; POST host= selects, empty clears; local viewer only. */
             if(*req=='P'&&!rmt){signal(SIGCHLD,SIG_DFL);(void)!system("pkill -f 'L 11111:127.0.0.[2]'");unlink(rf);char cmd[B];snprintf(cmd,B,"a ssh tunnel '%s' 1111 11111 bg",h);if(h[0]&&!system(cmd))writef(rf,h);}
             char*cur=readf(rf,NULL);sresp(c,200,TP,cur?cur:"",cur?(int)strlen(cur):0);free(cur);return;}
@@ -358,12 +359,17 @@ static void handle(int c){
         if(shlen&&!stat(uf,&us)&&us.st_mtime>=sgen_t)html_gen();
         if(shlen)sresp(c,200,TH,shtml,shlen);else sresp(c,503,TP,"starting",8);return;}
     if(!strncmp(req,"GET /chain ",11)&&ws_upgrade(c,req)){
-        char b[8]="status",*m;do{
-            int status=!strcmp(b,"status");
-            if(!status&&strcmp(b,"create"))return;
-            if(status||!chain(1,&m)||errno==EEXIST)chain(-1,&m);
-            ws_send(c,m,(int)strlen(m),129);
-        }while(poll(&(struct pollfd){c,POLLIN,0},1,-1)>0&&ws_recv(c,b,8)==6);return;}
+        char b[65536]="status",*m;int n=6;
+        do{
+            if(n!=(int)strlen(b))return;
+            if(!strcmp(b,"status"))chain(-1,&m);
+            else if(!strcmp(b,"create")){if(!chain(1,&m)||errno==EEXIST)chain(-1,&m);}
+            else if(rmt||!(strstr(req,"\nOrigin: http://localhost:")||strstr(req,"\nOrigin: http://127.0.0.1:")))m="Edit on localhost only";
+            else if(!strcmp(b,"edit")){m=b;chain(ChainEdit,&m);}
+            else if(!strncmp(b,"save:",5)){m=b+5;chain(ChainSave,&m);}
+            else return;
+            ws_send(c,m,(int)strlen(m),129);memset(b,0,sizeof b);
+        }while(poll(&(struct pollfd){c,POLLIN,0},1,-1)>0&&(n=ws_recv(c,b,sizeof b))>0);return;}
     int lease=!strncmp(req,"GET /shell?",11);
     if((lease||!strncmp(req,"GET /ws",7))&&(strstr(req,"Upgrade: websocket")||strstr(req,"upgrade: websocket"))){
         int ttl=lease?atoi(req+11):0;if(lease&&(ttl<1||ttl>600)){sresp(c,400,TP,"1-600 seconds",13);return;}
@@ -464,7 +470,7 @@ static void handle(int c){
         size_t e2=o+1400>tl?tl:o+1400,x=e2;
         while(x<tl&&x<e2+300&&!(strchr(".!?",txt[x-1])&&(txt[x]==' '||txt[x]=='\n')))x++;
         if(x<tl)e2=x;
-        while(e2>o&&((unsigned char)txt[e2]&0xC0)==0x80)e2--;   /* the byte cap must not cut mid UTF-8 char: a split char decodes to U+FFFD and derails the unit count */
+        while(e2>o&&((unsigned char)txt[e2]&0xC0)==0x80)e2--; /* Preserve UTF-8 boundaries. */
         size_t w=0,nu=0;char*ch=malloc(e2-o+1);   /* nu = X-Next; ch folds CRLF and lone CR to LF like TX. */
         for(size_t i=0;i<e2;i++){char cc=txt[i];if(cc=='\r'){if(i+1<tl&&txt[i+1]=='\n')continue;cc='\n';}
             unsigned char b2=(unsigned char)cc;if(b2<0x80||b2>=0xC0)nu+=b2>=0xF0?2:1;if(i>=o)ch[w++]=cc;}
@@ -508,7 +514,7 @@ static void handle(int c){
             else{if(!rc)qsort(names,(size_t)n,128,scmp);
                 if(rc)g_bc=mt;else if(!alp){static int cnt[4096];   /* fork-per-conn: fresh zeroed copy each request */
                     char lp[P];snprintf(lp,P,"%s/local/serve.log",AROOT);size_t ll=0;char*lg=readf(lp,&ll);
-                    if(lg){for(char*p=lg;(p=memmem(p,(size_t)(lg+ll-p),"GET /book?n=",12));){p+=12;   /* memmem: the log holds NULs, strstr stopped at the first one (half the opens were never counted) */char bn[128];int j=0;
+                    if(lg){for(char*p=lg;(p=memmem(p,(size_t)(lg+ll-p),"GET /book?n=",12));){p+=12; /* Log includes NULs. */char bn[128];int j=0;
                         for(;*p&&*p!=' '&&*p!='&'&&j<127;p++){if(*p=='%'&&p[1]&&p[2]){char x[3]={p[1],p[2],0};bn[j++]=(char)strtol(x,0,16);p+=2;}else bn[j++]=*p;}
                         bn[j]=0;for(int i=0;i<n;i++)if(!strcmp(names[i],bn)){cnt[i]++;break;}}
                     free(lg);}g_bc=cnt;}
@@ -599,7 +605,7 @@ static void handle(int c){
         char np[P];snprintf(np,P,"%s/%s",ad,b+1);
         if(rename(fp,np)){sresp(c,500,TP,"rename failed",13);return;}
         sresp(c,200,TP,"ok",2);return;}
-    if(!strncmp(req,"POST /note-img",14)){ /* mouse sketch -> notes/<stamp>.png + gh commit receipt (ARCH 13). Sean 2026-10-25: sketches stay under 1KB — that size lives in git beside notes; larger (audio/photo/video) belongs in cloud storage (rclone->gdrive), never git */
+    if(!strncmp(req,"POST /note-img",14)){
         char*bd=bb?bb+4:0;int blen=cl?atoi(cl+15):0,avail=bd?rn-(int)(bd-req):0;if(blen>avail)blen=avail;
         if(!bd||blen<8){sresp(c,400,TP,"no png",6);return;}
         if(blen>1024){const char*e1="x sketches stay under 1KB in git - larger media goes to cloud storage";sresp(c,413,TP,e1,(int)strlen(e1));return;}
@@ -615,11 +621,7 @@ static void handle(int c){
         char mv[64],ev[64];qp(body,"&m=",mv,64);qp(body,"&e=",ev,64);
         int isnote=!strncmp(req,"POST /note",10);
         char*q=strstr(body,isnote?"c=":"q=");if(!q){sresp(c,400,TP,"no param",8);return;}
-        q+=2;char*cmd=q,*w=q;
-        for(;*q&&*q!='&';q++){
-            if(*q=='+')*w++=' ';
-            else if(*q=='%'&&q[1]&&q[2]){char h[3]={q[1],q[2],0};*w++=(char)strtol(h,NULL,16);q+=2;}
-            else *w++=*q;}*w=0;
+        char*cmd=q+2;udec(cmd,cmd,RMAX);
         if(isnote){char nd[P];snprintf(nd,P,"%s/notes",SROOT);mkdirp(nd);char*nf=note_save(nd,cmd);
             char m[256]="";note_url(nf,"note",m);
             sresp(c,200,TP,m,(int)strlen(m));return;}
@@ -639,10 +641,7 @@ static void handle(int c){
             sresp(c,200,TH,resp,rl);}
         return;}
     if(!strncmp(req,"POST /api/savep",15)){char buf[1024];buf[0]=0;
-        char*body=strstr(req,"\r\n\r\n");if(body){char*q=strstr(body+4,"q=");if(q){q+=2;int i=0;
-            for(;q[i]&&q[i]!='&'&&i<1023;i++){if(q[i]=='+')buf[i]=' ';
-                else if(q[i]=='%'&&q[i+1]&&q[i+2]){char x[3]={q[i+1],q[i+2],0};buf[i]=(char)strtol(x,NULL,16);q+=2;}
-                else buf[i]=q[i];}buf[i]=0;}}
+        char*q=bb?strstr(bb+4,"q="):0;if(q)udec(q+2,buf,sizeof buf);
         char pf[P];snprintf(pf,P,"%s/prompts.log",SROOT);FILE*f=fopen(pf,"a");
         if(f){time_t t=time(NULL);char ts[32];strftime(ts,32,"%Y-%m-%d %H:%M",localtime(&t));fprintf(f,"%s\t%s\n",ts,buf);fclose(f);}
         sresp(c,200,TP,pf,(int)strlen(pf));return;}
@@ -751,7 +750,7 @@ static void handle(int c){
             snprintf(cm,32,"a music %s \"$K\"",req[10]=='c'?"cfg":req[10]=='t'?"trim":"rm");
             FILE*p=popen(cm,"r");size_t n=p?fread(b,1,255,p):0;if(p)pclose(p);
             sresp(c,200,TP,b,(int)n);return;}
-        if(req[10]=='g'||req[10]=='f'){char id[32]={0},fl[P+300],pt[P+308],h[300];struct stat st;int fr=0;   /* one streamer: cached+growing file, else ranges proxied from a fresh .url (no .on = nothing kept); WebKit needs 206+total */
+        if(req[10]=='g'||req[10]=='f'){char id[32]={0},fl[P+300],pt[P+308],h[300];struct stat st;int fr=0; /* WebKit needs 206 + total. */
             if(req[10]=='f')docrel(req,rel);
             else{qp(req,"?f=",id,32);setenv("I",id,1);
                 #define RES {FILE*ip=popen("sed -n \"s|^$I  ||p\" \"$MC/.index\" 2>&-|sed q","r");if(ip){if(fgets(rel,P,ip))rel[strcspn(rel,"\n")]=0;pclose(ip);}snprintf(h,300,"%s/.url%s",mc,id);fr=!stat(h,&st)&&time(0)-st.st_mtime<18000;}   /* fr: yt urls expire in 6h */
@@ -777,7 +776,7 @@ static void handle(int c){
             else if(T)hl+=snprintf(h+hl,300-(size_t)hl,"Content-Length:%lld\r\n\r\n",T);
             else hl+=snprintf(h+hl,300-(size_t)hl,"Cache-Control:no-store\r\n\r\n");
             if(write(c,h,(size_t)hl)!=hl)_exit(0);
-            if(T&&id[0]&&access(fl,F_OK)&&(stat(pt,&st)||s0>(long long)st.st_size)){char pc[256];   /* no .part (stream-only) or a range past it: proxy upstream in 4MB legs (open-ended ranges are paced to the bitrate, bounded ones run 40MB/s); players demand tail cues before starting */
+            if(T&&id[0]&&access(fl,F_OK)&&(stat(pt,&st)||s0>(long long)st.st_size)){char pc[256]; /* Bound ranges for fast tail seeks. */
                 snprintf(pc,256,"U=$(cat \"$MC/.url$I\");o=%lld;E=%lld;while [ $o -le $E ];do e=$((o+4194303));[ $e -gt $E ]&&e=$E;curl -sf -r $o-$e \"$U\"||exit;o=$((e+1));done",s0,e0);
                 dup2(c,1);execl("/bin/sh","sh","-c",pc,(char*)0);_exit(0);}
             off=s0;
@@ -817,7 +816,7 @@ static void handle(int c){
         snprintf(dst,P,"%s/%s",ad,name);rename(src,dst);
         sresp(c,200,TP,"ok",2);return;}
 #ifdef __linux__
-    if(!strncmp(req,"GET /art?w=",11)){char d[P],*o;const char*q=strstr(req,"&s=");int n,in=inotify_init();   /* fleet artifact: the newest file in adata/local/art/<tmux window>, sent as "stamp\nname\ntext"; s=<stamp shown> waits for a change. Watches before the look: no write or new folder is missed */
+    if(!strncmp(req,"GET /art?w=",11)){char d[P],*o;const char*q=strstr(req,"&s=");int n,in=inotify_init(); /* Watch before reading to avoid lost writes. */
         snprintf(d,P,"%s/art",DDIR);mkdir(d,0755);inotify_add_watch(in,d,IN_CREATE);
         snprintf(d+strlen(d),P-strlen(d),"/%d",atoi(req+11));inotify_add_watch(in,d,IN_CLOSE_WRITE|IN_MOVE|IN_DELETE);
         for(int k=0;;k++){struct dirent*e;struct stat st;long long t,bt=-1;char f[256]="",s[18];unsigned long long h=1;DIR*D=chdir(d)?0:opendir(".");
