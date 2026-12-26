@@ -35,6 +35,29 @@ static int m_pick(const char *cat,const char *const *items,int n,char *out,size_
     printf("\033[%d;1H\033[J\033[?7h",top);fflush(stdout);
     return r;
 }
+enum {Pull=-2};
+static int pick_primary(int has,char*role){
+  const char*m[]={"Create a new sync chain","Connect to an existing chain",role,"Show decrypted index","Sync now"},
+    *w[]={"This computer","Another (create there first)"};char s[48]="";
+  raw_set(&raw_orig,ISIG);
+  int q=m_pick("Sync ",m+(has?2:0),has?3:2,s,48);
+  if(q>0&&!strcmp(s,*m))q=m_pick("Primary accepts all edits ",w,2,s,48);
+  raw_exit();
+  if(q<1)return -3;
+  if(!strcmp(s,m[1])||!strcmp(s,w[1])){bg_exec(OPENER,"http://localhost:1111/webrtc?join");return -3;}
+  return !strcmp(s,*w)?1:!strcmp(s,m[3])?0:!strcmp(s,m[4])?Pull:-1;}
+static int ssh_index(const char*line,void*buf,size_t*n,int save){
+  char peer[256],end,cmd[B];
+  if(sscanf(line,"primary=%255[a-zA-Z0-9_.@-]%c",peer,&end)!=2||end!=':'||*peer=='-'||!strchr(peer,'@'))return 1;
+  snprintf(cmd,B,"ssh -ToBatchMode=yes -oStrictHostKeyChecking=yes -oConnectTimeout=4 %s %s '~/.local/bin/a sync %s'",save?"":"-n",peer,save?"--accept":"--fetch");
+  signal(SIGCHLD,SIG_DFL);
+  FILE*f=popen(cmd,save?"w":"r");if(!f)return 1;
+  size_t z;
+  if(save)z=fwrite(buf,1,*n,f);else z=fread(buf,1,*n,f);
+  int s=pclose(f);
+  if(s)return s>0&&WIFEXITED(s)&&WEXITSTATUS(s)==2?2:1;
+  if(save&&z!=*n)return 1;
+  *n=z;return 0;}
 static void ssh_parse(const char*h,char*hp,char*port){
     snprintf(hp,256,"%s",*h=='@'?h+1:h);char*c=strrchr(hp,':');snprintf(port,8,"%s",c?c+1:"22");if(c)*c=0;}
 static const char*ssh_scope(const char*ip){/* lan if RFC1918, else wan */
@@ -63,14 +86,11 @@ static int cmd_ssh(int argc,char**argv){
         kvs_t kv=kvfile(paths[i]);const char*n=kvget(&kv,"Name");if(!n)continue;
         int dup=0;for(int j=0;j<nh;j++)if(!strcmp(H[j].name,n)){dup=1;break;}
         if(dup){do_archive(paths[i]);continue;}
-        snprintf(H[nh].name,128,"%s",n);const char*h=kvget(&kv,"Host"),*p=kvget(&kv,"Password");
-        const char*j=kvget(&kv,"Jump"),*jp=kvget(&kv,"JumpPw");
-        snprintf(H[nh].host,256,"%s",h?h:"");
-        snprintf(H[nh].pw,256,"%s",p?p:"");
-        snprintf(H[nh].jump,256,"%s",j?j:"");
-        snprintf(H[nh].jpw,256,"%s",jp?jp:"");
-        {const char*fb=kvget(&kv,"Fallback");snprintf(H[nh].fb,128,"%s",fb?fb:"");
-         const char*hn=kvget(&kv,"Hint");snprintf(H[nh].hint,256,"%s",hn?hn:"");}
+        snprintf(H[nh].name,128,"%s",n);
+        #define FIELD(f,k) {const char*v=kvget(&kv,k);if(v)snprintf(H[nh].f,sizeof H[nh].f,"%s",v);}
+        FIELD(host,"Host") FIELD(pw,"Password") FIELD(jump,"Jump") FIELD(jpw,"JumpPw")
+        FIELD(fb,"Fallback") FIELD(hint,"Hint")
+        #undef FIELD
         snprintf(H[nh].path,P,"%s",paths[i]);nh++;}
     const char*sub=argc>2?argv[2]:NULL;
     if(!sub){

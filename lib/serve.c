@@ -37,7 +37,7 @@ static const char*mime(const char*p,const char*d){const char*e=strrchr(p,'.');e=
         !strcmp(e,"png")?"image/png":!strcmp(e,"svg")?"image/svg+xml":!strcmp(e,"jpg")||!strcmp(e,"jpeg")?"image/jpeg":
         !strcmp(e,"ico")?"image/x-icon":!strcmp(e,"json")?"application/json":!strcmp(e,"pdf")?"application/pdf":!strcmp(e,"epub")?"application/epub+zip":!strcmp(e,"txt")?TPC:d;}
 #define sfile(c,t,b,l,x) sresph(c,200,t,b,(int)(l),x)
-#define SYNC_HTML "<span style=color:#888>sync <span class=sa>%s</span></span> <button style=\"background:#000;color:#888;border:1px solid #333;padding:0 6px;font:inherit;cursor:pointer\" onclick=\"fetch('/api/sync',{method:'POST'});let p=setInterval(()=>fetch('/api/sync-status').then(r=>r.text()).then(t=>{document.querySelectorAll('.sa').forEach(s=>s.textContent=t);if(t!='syncing')clearInterval(p)}),1000)\">sync</button>"
+#define SYNC_HTML "<span style=color:#888>sync %s</span> <button style=\"background:#000;color:#888;border:1px solid #333;padding:0 6px;font:inherit;cursor:pointer\" onclick=nsync.click()>sync</button>"
 static int ncmp(const void*a,const void*b){const char*x=strrchr((const char*)a,'_'),*y=strrchr((const char*)b,'_');return strcmp(y?y:"",x?x:"");}
 static int notes_build(char*h,int cap){
     char nd[P];snprintf(nd,P,"%s/git/notes",AROOT);
@@ -61,48 +61,40 @@ static int notes_build(char*h,int cap){
         shown++;}free(names);return hl;
 }
 static void html_gen(void){
-    char tf[P];snprintf(tf,P,"%s/lib/ui_full.html",SDIR);sgen_t=time(NULL);
-    char*src=readf(tf,NULL);if(!src)return;
-    char*s=src;
-
-    shlen=0;
-    #define EMIT(p,n) {if(shlen+(n)<(int)sizeof shtml){memcpy(shtml+shlen,p,(size_t)(n));shlen+=(n);}}
-    for(char*p=s;*p;){
-        if(*p=='_'&&p[1]=='_'){
-            char*end=strstr(p+2,"__");
-            if(end&&(end-p)<16){
-                char tag[16];memcpy(tag,p+2,(size_t)(end-p-2));tag[end-p-2]=0;
-                if(!strcmp(tag,"CMDS")){FILE*f=popen("a i","r");char l[16384],e[16400];
-                    while(f&&fgets(l,16384,f)){l[strcspn(l,"\n")]=0;for(char*q=l;*q;q++)if(*q=='"')*q='\'';else if(*q=='\\')*q='/';
-                        char*t=strchr(l,'\t');if(t)*t=0;if(*l){snprintf(e,16400,"[\"%s\",\"%s\"],",l,t?t+1:"");
-                            for(char*q=e;*q;q++)EMIT(*q=='<'?"&lt;":q,*q=='<'?4:1)}}
-                    if(f)pclose(f);}
-                else if(!strcmp(tag,"DO")){char h[64]="";gethostname(h,64);char lo[128];int ll=snprintf(lo,128,"<option value=\"\">local: %s</option>",h);EMIT(lo,ll)
-                    char hbr[300]="";/* homebox = role pointer: label with the real entry sharing its Host */
-                    {char ddir[P];snprintf(ddir,P,"%s/ssh",SROOT);char paths[64][P];int m=listdir(ddir,paths,64);char hbh[512]="";
-                        for(int i=0;i<m&&!hbh[0];i++){kvs_t kv=kvfile(paths[i]);const char*nm=kvget(&kv,"Name"),*ho=kvget(&kv,"Host");
-                            if(nm&&ho&&!strcasecmp(nm,"homebox"))snprintf(hbh,512,"%s",ho);}
-                        if(hbh[0]){snprintf(hbr,300,"%s",hbh);
-                            for(int i=0;i<m;i++){kvs_t kv=kvfile(paths[i]);const char*nm=kvget(&kv,"Name"),*ho=kvget(&kv,"Host");
-                                if(nm&&ho&&strcasecmp(nm,"homebox")&&!strcmp(ho,hbh)){snprintf(hbr,300,"%s",nm);break;}}}}
-                    char gc[B];snprintf(gc,B,"grep -h '^Name:' '%s/ssh/'*.txt 2>/dev/null|sed 's/Name: //'|sort -u",SROOT);
-                    FILE*df=popen(gc,"r");char dln[256];while(df&&fgets(dln,256,df)){dln[strcspn(dln,"\n")]=0;if(!dln[0])continue;
-                        char o[640];int ol=!strcasecmp(dln,"homebox")&&hbr[0]
-                            ?snprintf(o,640,"<option value=\"%s\">%s → %s</option>",dln,dln,hbr)
-                            :snprintf(o,640,"<option>%s</option>",dln);EMIT(o,ol)}if(df)pclose(df);}
-                else if(!strcmp(tag,"NO")){static char nb[131072];int nl2=notes_build(nb,131072);EMIT(nb,nl2)}
-                else if(!strcmp(tag,"MODELS")){char mc[P];snprintf(mc,P,"python3 '%s/lib/models.py'",SDIR);pcmd(mc,smdl,8192);EMIT(smdl,(int)strlen(smdl))}
-                else{EMIT(p,(int)(end+2-p))p=end+2;continue;}
-                p=end+2;continue;}}
-        EMIT(p,1)p++;
-    }
-    #undef EMIT
-    shtml[shlen]=0;free(src);
+  char tf[P];snprintf(tf,P,"%s/lib/ui_full.html",SDIR);sgen_t=time(NULL);
+  char*src=readf(tf,NULL);if(!src)return;
+  int first=0,opts=0;shlen=0;
+  #define EMIT(p,n) {if(shlen+(n)<(int)sizeof shtml){memcpy(shtml+shlen,p,(size_t)(n));shlen+=(n);}}
+  for(char*p=src;*p;){
+    if(*p!='_'){EMIT(p,1)p++;continue;}
+    if(!strncmp(p,"__CMDS__",8)){p+=8;FILE*f=popen("a i","r");char l[16384],e[16400];
+      while(f&&fgets(l,16384,f)){l[strcspn(l,"\n")]=0;for(char*q=l;*q;q++)if(*q=='"')*q='\'';else if(*q=='\\')*q='/';
+        char*t=strchr(l,'\t');if(t)*t=0;if(*l){snprintf(e,16400,"[\"%s\",\"%s\"],",l,t?t+1:"");
+          for(char*q=e;*q;q++)EMIT(*q=='<'?"&lt;":q,*q=='<'?4:1)}}
+      if(f)pclose(f);}
+    else if(!strncmp(p,"__DO__",6)){p+=6;if(opts){EMIT(shtml+first,opts)continue;}first=shlen;
+      char h[64]="";gethostname(h,64);char lo[128];int ll=snprintf(lo,128,"<option value=\"\">local: %s</option>",h);EMIT(lo,ll)
+      char hbr[512]="",dir[P],paths[64][P];snprintf(dir,P,"%s/ssh",SROOT);int m=listdir(dir,paths,64);
+      for(int pass=0;pass<2;pass++)for(int i=0;i<m;i++){ /* homebox → Host → Name */
+        kvs_t kv=kvfile(paths[i]);const char*n=kvget(&kv,"Name"),*h0=kvget(&kv,"Host");
+        if(!n||!h0)continue;int alias=!strcasecmp(n,"homebox");
+        if(pass?!alias&&*hbr&&!strcmp(h0,hbr):alias){snprintf(hbr,512,"%s",pass?n:h0);break;}}
+      char gc[B];snprintf(gc,B,"grep -h '^Name:' '%s/ssh/'*.txt 2>/dev/null|sed 's/Name: //'|sort -u",SROOT);
+      FILE*df=popen(gc,"r");char dln[256];while(df&&fgets(dln,256,df)){dln[strcspn(dln,"\n")]=0;if(!dln[0])continue;
+        char o[640];int ol=!strcasecmp(dln,"homebox")&&hbr[0]
+          ?snprintf(o,640,"<option value=\"%s\">%s → %s</option>",dln,dln,hbr)
+          :snprintf(o,640,"<option>%s</option>",dln);EMIT(o,ol)}if(df)pclose(df);opts=shlen-first;}
+    else if(!strncmp(p,"__NO__",6)){p+=6;static char nb[131072];int nl2=notes_build(nb,131072);EMIT(nb,nl2)}
+    else if(!strncmp(p,"__MODELS__",10)){p+=10;char mc[P];snprintf(mc,P,"python3 '%s/lib/models.py'",SDIR);pcmd(mc,smdl,8192);EMIT(smdl,(int)strlen(smdl))}
+    else{EMIT(p,1)p++;}
+  }
+  #undef EMIT
+  shtml[shlen]=0;free(src);
 }
 static void sresph(int c,int code,const char*ct,const char*body,int bl,const char*cache){
     int n=strncmp(ct,TH,9)?0:rmt;
     char h[256];int hl=snprintf(h,256,"HTTP/1.1 %d OK\r\nContent-Type:%s\r\nContent-Length:%d\r\nConnection:close\r\nCache-Control:%s\r\nAccess-Control-Allow-Origin:*\r\n\r\n",code,ct,bl+n,cache);
-    (void)!write(c,h,(size_t)hl);for(int o=0;o<bl;){ssize_t w=write(c,body+o,(size_t)(bl-o));if(w<=0)break;o+=(int)w;}if(n)(void)!write(c,RB,(size_t)n);   /* body looped: one write() may be short */
+    (void)!write(c,h,(size_t)hl);for(int o=0;o<bl;){ssize_t w=write(c,body+o,(size_t)(bl-o));if(w<=0)break;o+=(int)w;}if(n)(void)!write(c,RB,(size_t)n);
 }
 /* no-cache (not no-store): bfcache restores instantly */
 static void sresp(int c,int code,const char*ct,const char*body,int bl){sresph(c,code,ct,body,bl,"no-store");}
@@ -110,7 +102,7 @@ static void sresp(int c,int code,const char*ct,const char*body,int bl){sresph(c,
 static void siso(int c,const char*body,int bl){sresph(c,200,TH,body,bl,"no-store\r\nCross-Origin-Opener-Policy:same-origin\r\nCross-Origin-Embedder-Policy:require-corp");}
 static void sdoc(int c,const char*body,int bl){sresph(c,200,THC,body,bl,"no-cache");}
 static char*tpl(const char*n){char f[P];snprintf(f,P,"%s/lib/%s.html",SDIR,n);char*s=readf(f,NULL);return s?s:"";} /* Forked request owns template. */
-static int scmp(const void*a,const void*b){return strcmp((const char*)a,(const char*)b);}
+static void page(int c,const char*n,int iso){char*t=tpl(n);if(*t)(iso?siso:sdoc)(c,t,(int)strlen(t));else sresp(c,404,TP,"not found",9);}
 static const int*g_bc;
 static int g_bccmp(const void*a,const void*b){int x=*(const int*)a,y=*(const int*)b,d=g_bc[y]-g_bc[x];return d?d:x-y;}
 static void qn(const char*req,char*nm){nm[0]=0;const char*q=strstr(req,"?n=");if(!q)return;q+=3;int i=0;for(;q[i]&&q[i]!='&'&&q[i]!=' '&&i<127;i++)nm[i]=q[i];nm[i]=0;}
@@ -355,18 +347,21 @@ static void handle(int c){
         #undef FSZ
         sdoc(c,h,hl);return;}
     if(!strncmp(req,"GET / ",6)||!strncmp(req,"GET /note ",10)||!strncmp(req,"GET /term",9)||!strncmp(req,"GET /mic ",9)){
-        char uf[P];struct stat us;snprintf(uf,P,"%s/lib/ui_full.html",SDIR);   /* regen when page newer than cache (boot-freeze bug) */
+        char uf[P];struct stat us;snprintf(uf,P,"%s/lib/ui_full.html",SDIR);
         if(shlen&&!stat(uf,&us)&&us.st_mtime>=sgen_t)html_gen();
         if(shlen)sresp(c,200,TH,shtml,shlen);else sresp(c,503,TP,"starting",8);return;}
     if(!strncmp(req,"GET /chain ",11)&&ws_upgrade(c,req)){
         char b[65536]="status",*m;int n=6;
         do{
-            if(n!=(int)strlen(b))return;
+            if(*b!='+'&&n!=(int)strlen(b))return;
             if(!strcmp(b,"status"))chain(-1,&m);
             else if(!strcmp(b,"create")){if(!chain(1,&m)||errno==EEXIST)chain(-1,&m);}
             else if(rmt||!(strstr(req,"\nOrigin: http://localhost:")||strstr(req,"\nOrigin: http://127.0.0.1:")))m="Edit on localhost only";
-            else if(!strcmp(b,"edit")){m=b;chain(ChainEdit,&m);}
-            else if(!strncmp(b,"save:",5)){m=b+5;chain(ChainSave,&m);}
+            else if(*b=='+'&&n>=73){m=b+1;chain(n-1,&m);}
+            else if(!strcmp(b,"pack")){m=b;int z=chain(Pack,&m);if(z>1){ws_send(c,b,z,130);return;}}
+            else if(!strcmp(b,"pull"))chain(Pull,&m);
+            else if(!strcmp(b,"edit")){m=b;chain(Edit,&m);}
+            else if(!strncmp(b,"save:",5)){m=b+5;chain(Save,&m);}
             else return;
             ws_send(c,m,(int)strlen(m),129);memset(b,0,sizeof b);
         }while(poll(&(struct pollfd){c,POLLIN,0},1,-1)>0&&(n=ws_recv(c,b,sizeof b))>0);return;}
@@ -511,7 +506,7 @@ static void handle(int c){
             static int idx[4096];
             for(int i=0;i<n;i++)idx[i]=i;
             if(au){bk_resolve(names,n);g_ak=bk_ak;qsort(idx,(size_t)n,sizeof(int),g_akcmp);}
-            else{if(!rc)qsort(names,(size_t)n,128,scmp);
+            else{if(!rc)qsort(names,(size_t)n,128,ldcmp);
                 if(rc)g_bc=mt;else if(!alp){static int cnt[4096];   /* fork-per-conn: fresh zeroed copy each request */
                     char lp[P];snprintf(lp,P,"%s/local/serve.log",AROOT);size_t ll=0;char*lg=readf(lp,&ll);
                     if(lg){for(char*p=lg;(p=memmem(p,(size_t)(lg+ll-p),"GET /book?n=",12));){p+=12; /* Log includes NULs. */char bn[128];int j=0;
@@ -717,7 +712,7 @@ static void handle(int c){
         FILE*pp=popen(cmd,"r");size_t n=pp?fread(out,1,sizeof out-1,pp):0;if(pp)pclose(pp);out[n]=0;
         sresp(c,200,TPC,out,(int)n);return;}
     if(!strncmp(req,"GET /review",11)){
-        char tf[P];snprintf(tf,P,"%s/lib/review.html",SDIR);size_t tl=0;char*th=readf(tf,&tl);if(!th){sresp(c,404,TP,"no review.html",14);return;}
+        char*th=tpl("review");size_t tl=strlen(th);if(!tl){sresp(c,404,TP,"no review.html",14);return;}
         char lf[P];snprintf(lf,P,"%s/done.log",DDIR);char*rl=readf(lf,NULL);size_t n=0,nc=0;rv_t*rs=NULL;char cf[P];snprintf(cf,P,"%s/review_closed.txt",DDIR);char*cvz=readf(cf,NULL);
         size_t li=0;for(char*l=rl,*nl;l&&*l;l=nl?nl+1:l+strlen(l),li++){nl=strchr(l,'\n');if(nl)*nl=0;char*f[5]={l,0,0,0,0};int k=1;for(char*q=l;*q&&k<5;q++)if(*q=='\t'){*q=0;f[k++]=q+1;}if(k<5)continue;
             if(cvz){char ck[256];snprintf(ck,256,"%s\t%s\n",f[0],f[2]);if(strstr(cvz,ck))continue;}
@@ -793,8 +788,7 @@ static void handle(int c){
             _exit(0);}
         else{char tf[P];snprintf(tf,P,"%s/common/music.html",SROOT);size_t tl=0;char*th=readf(tf,&tl);if(th){sdoc(c,th,(int)tl);free(th);}else sresp(c,404,TP,"x",1);return;}}
     if(!strncmp(req,"GET /fw",7)&&(req[7]==' '||req[7]=='?'||req[7]=='\r')){
-        char tf[P];snprintf(tf,P,"%s/lib/fleetview.html",SDIR);size_t tl=0;char*th=readf(tf,&tl);
-        if(th){siso(c,th,(int)tl);free(th);}else sresp(c,404,TP,"no fleetview.html",16);return;}
+        page(c,"fleetview",1);return;}
     if(!strncmp(req,"GET /api/sync-status",20)){int fd=open("/tmp/.a_git.lock",O_RDONLY);
         int busy=fd>=0&&flock(fd,LOCK_EX|LOCK_NB)<0;if(fd>=0){if(!busy)flock(fd,LOCK_UN);close(fd);}
         const char*r=busy?"syncing":sync_age();sresp(c,200,TP,r,(int)strlen(r));return;}
@@ -838,13 +832,9 @@ static void handle(int c){
             if(pp){(void)!fgets(nm,8,pp);pclose(pp);}
             if(strncmp(nm,"ok",2)){
                 char*no=tpl("term_none");sresp(c,200,TH,no,(int)strlen(no));return;}}
-        char tf[P];snprintf(tf,P,"%s/lib/term.html",SDIR);size_t tl=0;char*th=readf(tf,&tl);
-        if(th){siso(c,th,(int)tl);free(th);}
-        else sresp(c,404,TP,"no term.html",12);
-        return;}
+        page(c,"term",1);return;}
     if(!strncmp(req,"GET /webrtc",11)&&(req[11]==' '||req[11]=='?'||req[11]=='\r')){
-        char tf[P];snprintf(tf,P,"%s/lib/webrtc.html",SDIR);size_t tl=0;char*th=readf(tf,&tl);
-        if(th){sdoc(c,th,(int)tl);free(th);}else sresp(c,404,TP,"no webrtc.html",14);return;}
+        page(c,"webrtc",0);return;}
     sresp(c,404,TP,"not found",9);
 }
 #define PSAS "ps -ef|awk '/serve( 1111)? *$/"
