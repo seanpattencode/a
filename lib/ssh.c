@@ -35,7 +35,19 @@ static int m_pick(const char *cat,const char *const *items,int n,char *out,size_
     printf("\033[%d;1H\033[J\033[?7h",top);fflush(stdout);
     return r;
 }
-enum {Pull=-2};
+enum {Pull=-2,Key=7};
+static int chain(int,char**);
+static int ssh_key(const char*name,char*host,char*id){
+    char tag[B],text[8*B+1],*x=text,cwd[P],pub[B];
+    snprintf(tag,B,"%s/chain",DDIR);if(!fexists(tag))return 0;
+    if(!getcwd(cwd,P))return -1;
+    int r=chain(Key,&x);if(chdir(cwd)||r)return -1;
+    snprintf(tag,B,"\nssh.%s.%s=",DEV,name);
+    char*s=strstr(text,tag);if(!s)return 0;s+=strlen(tag);if(strstr(s,tag))return -1;
+    s[strcspn(s,"\n")]=0;int n;
+    if(sscanf(s,"%255[a-zA-Z0-9_.@-] %nssh-ed25519 %*s %63[a-zA-Z0-9_-]",host,&n,id)!=2||*host=='-'||!strchr(host,'@'))return -1;
+    snprintf(tag,B,"ssh-keygen -y -P '' -f ~/.ssh/a-%s",id);if(pcmd(tag,pub,B))return -1;
+    pub[strcspn(pub,"\n")]=0;return strcmp(pub,s+n)?-1:1;}
 static int pick_primary(int has,char*role){
   const char*m[]={"Create a new sync chain","Connect to an existing chain",role,"Show decrypted index","Sync now"},
     *w[]={"This computer","Another (create there first)"};char s[48]="";
@@ -284,10 +296,15 @@ static int cmd_ssh(int argc,char**argv){
         for(int i=0;i<ns;i++){char o[B];int l=(int)read(S[i].fd,o,B-1);o[l>0?l:0]=0;close(S[i].fd);waitpid(S[i].pid,NULL,0);
             printf("\n%s %s\n",o[0]=='+'?"✓":"x",S[i].nm);if(o[1])printf("%s",o+1);}
         return 0;}
+    int legacy=argc>3&&!strcmp(sub,"--legacy");if(legacy){argc--;sub=(++argv)[2];}
     int idx=ssh_num(sub),ci=3;char cn[160]="";if(argc>3)snprintf(cn,160,"%s-%s",sub,argv[3]);
     if(idx<0)for(int i=0;i<nh;i++){if(cn[0]&&!strcasecmp(H[i].name,cn)){idx=i;ci=4;break;}if(idx<0&&strcasestr(H[i].name,sub))idx=i;}
+    char hp[256],port[8],id[64];const char*name=idx>=0&&idx<nh?H[idx].name:sub;
+    int dns=0,key=legacy?0:ssh_key(name,hp,id);
+    if(key<0){fputs("a ssh: check sync index and local key or use --legacy\n",stderr);return 1;}
+    if(!key){
     if(idx<0||idx>=nh){printf("x No host %s\n",sub);return 1;}
-    char hp[256],port[8];ssh_parse(H[idx].host,hp,port);
+    ssh_parse(H[idx].host,hp,port);
     if(!H[idx].jump[0]){char pb[B];const char*ph=strchr(hp,'@');ph=ph?ph+1:hp;
         snprintf(pb,B,"timeout 1 bash -c 'exec 3<>/dev/tcp/%s/%s' 2>/dev/null",ph,port);
         if(system(pb)){int f=-1;
@@ -296,22 +313,8 @@ static int cmd_ssh(int argc,char**argv){
             if(f<0&&bl)for(int i=0;i<nh;i++){char*ws=strstr(H[i].name,"-wan");
                 if(ws&&!ws[4]&&(size_t)(ws-H[i].name)==bl&&!strncasecmp(H[i].name,H[idx].name,bl)){f=i;break;}}
             if(f>=0){idx=f;ssh_parse(H[idx].host,hp,port);}
-            else if(bl){const char*at=strchr(H[idx].host,'@');int ul=at?(int)(at-H[idx].host):0;
-                char rc[B*2];snprintf(rc,B*2,
-                    "B=$(ifconfig 2>/dev/null|awk '/inet (10\\.|192\\.168\\.|172\\.)/{sub(/.*inet /,\"\");sub(/ .*/,\"\");sub(/\\.[0-9]+$/,\".\");print;exit}');[ -z \"$B\" ]&&exit;"
-                    "for i in $(seq 1 254);do (timeout 1 bash -c \"exec 3<>/dev/tcp/${B}$i/22\" 2>/dev/null&&"
-                    "h=$(sshpass -p '%s' ssh -oConnectTimeout=2 -oStrictHostKeyChecking=no -oUserKnownHostsFile=/dev/null %.*s@${B}$i hostname 2>/dev/null)&&"
-                    "[ \"$h\" = '%.*s' ]&&echo ${B}$i)& done;wait",H[idx].pw,ul,H[idx].host,(int)bl,H[idx].name);
-                fprintf(stderr,"! %s scanning...\n",H[idx].name);
-                FILE*rf=popen(rc,"r");char ip[64]={0};if(rf){(void)!fgets(ip,63,rf);pclose(rf);ip[strcspn(ip,"\n")]=0;}
-                if(ip[0]){char nhs[256];snprintf(nhs,256,"%.*s@%s",ul,H[idx].host,ip);
-                    snprintf(H[idx].host,256,"%s",nhs);ssh_savex(dir,H[idx].name,nhs,H[idx].pw,"Hint",H[idx].hint);
-                    ssh_parse(nhs,hp,port);fprintf(stderr,"✓ %s → %s\n",H[idx].name,nhs);}
-                else if(H[idx].hint[0])fprintf(stderr,"! %s — %s\n",H[idx].name,H[idx].hint);}}}
-    if(!H[idx].pw[0]&&!H[idx].jump[0]){char tc[B];int l=ssh_pre(tc,B,"","-oBatchMode=yes -oConnectTimeout=3",port,hp);
-        snprintf(tc+l,(size_t)(B-l)," true 2>/dev/null");
-        if(system(tc)){char pw[256];printf("Password for %s: ",H[idx].name);
-            if(fgets(pw,256,stdin)){pw[strcspn(pw,"\n")]=0;if(pw[0]){snprintf(H[idx].pw,256,"%s",pw);ssh_savex(dir,H[idx].name,H[idx].host,pw,0,0);}}}}
+            else if(bl){size_t u=(size_t)(ph-hp);snprintf(hp+u,256-u,"%.*s.local",(int)bl,H[idx].name);dns=1;}}}
+    name=H[idx].name;fprintf(stderr,"a ssh: legacy %s\n",name);}
     {char cmd[B]="",c[B*3],cd[64]="",cs[B]="",opts[B];
         {char cwd[P];size_t hl=strlen(HOME);if(getcwd(cwd,P)&&!strncmp(cwd,HOME,hl)&&cwd[hl]=='/'){char*p=cwd+hl+1;char*s=strchr(p,'/');if(s)*s=0;if(*p&&*p!='.')snprintf(cd,64,"cd ~/%s 2>/dev/null;",p);}}
         for(int i=ci;i<argc;i++){int l=(int)strlen(cmd);snprintf(cmd+l,(size_t)(B-l),"%s%s",l?" ":"",argv[i]);}
@@ -321,14 +324,15 @@ static int cmd_ssh(int argc,char**argv){
             else snprintf(tx,256,"tmux attach \\; refresh-client 2>/dev/null||tmux new -A -s a");
             snprintf(cs,B," 'bash -lc \"%s\" 2>/dev/null||exec bash -l'",tx);}
         const char*tf=isatty(0)?"-tt":"-T";
-        if(H[idx].jump[0]){char jhp[256],jport[8];ssh_parse(H[idx].jump,jhp,jport);
+        int n;if(key)n=snprintf(c,sizeof c,"ssh %s -F none -oBatchMode=yes -oConnectTimeout=5 -oIdentitiesOnly=yes -oIdentityAgent=none -oStrictHostKeyChecking=yes -i ~/.ssh/a-%s -oPermitLocalCommand=yes -oLocalCommand='echo a ssh: sync index >&2;ssh-keygen -lf ~/.ssh/a-%s >&2' %s",tf,id,id,hp);
+        else{if(H[idx].jump[0]){char jhp[256],jport[8];ssh_parse(H[idx].jump,jhp,jport);
             snprintf(opts,B,"%s -oConnectTimeout=8 -oStrictHostKeyChecking=accept-new -oProxyCommand=\"sshpass -p '%s' ssh -W %%h:%%p -p %s -oStrictHostKeyChecking=accept-new '%s'\"",tf,H[idx].jpw,jport,jhp);
-        }else snprintf(opts,B,"%s -oConnectTimeout=2 -oStrictHostKeyChecking=accept-new",tf);
-        int n=ssh_pre(c,(int)sizeof(c),H[idx].pw,opts,port,hp);
+        }else snprintf(opts,B,"%s -oConnectTimeout=2 -oStrictHostKeyChecking=%s",tf,dns?"yes":"accept-new");
+        n=ssh_pre(c,(int)sizeof(c),H[idx].pw,opts,port,hp);}
         n+=snprintf(c+n,(size_t)(sizeof(c)-(size_t)n),"%s",cs);
-        if(getenv("TMUX")&&!cmd[0])tm_rename(H[idx].name);
+        if(getenv("TMUX")&&!cmd[0])tm_rename(name);
         /* rc 255 = conn lost (never user exit) -> exec fresh a ssh, re-resolves */
-        if(!cmd[0])snprintf(c+n,(size_t)(sizeof(c)-(size_t)n),";rc=$?;[ $rc -eq 255 ]||exit $rc;printf '\\n\\033[33m! %s dropped - reconnecting\\033[0m\\n';sleep 2;exec a ssh '%s'",H[idx].name,H[idx].name);
+        if(!cmd[0])snprintf(c+n,(size_t)(sizeof(c)-(size_t)n),";rc=$?;[ $rc -eq 255 ]||exit $rc;printf '\\n\\033[33m! %s dropped - reconnecting\\033[0m\\n';sleep 2;exec a ssh %s'%s'",name,legacy?"--legacy ":"",name);
         execl("/bin/sh","sh","-c",c,(char*)NULL);_exit(127);}
 }
 /* keep the prompt quote-free */
@@ -347,7 +351,7 @@ static int cmd_swarm(int c,char**v){
     char pr[B]="";ajoin(pr,B,c,v,3);
     char cmd[B*2],out[B];
     /* newest j- = highest @id (indexes get reused) */
-    snprintf(cmd,B*2,"a ssh %s 'a j \"%s\">/dev/null 2>&1;tmux lsw -t a -F \"#{window_id} #{window_name}\" 2>/dev/null|grep \" j-\"|sort -t@ -k2 -n|tail -1|cut -d\" \" -f2' 2>&1",v[2],pr);
+    snprintf(cmd,B*2,"a ssh %s 'a j \"%s\">/dev/null 2>&1;tmux lsw -t a -F \"#{window_id} #{window_name}\" 2>/dev/null|grep \" j-\"|sort -t@ -k2 -n|tail -1|cut -d\" \" -f2'",v[2],pr);
     pcmd(cmd,out,B);out[strcspn(out,"\n")]=0;
     int ok=!strncmp(out,"j-",2);
     if(ok)printf("✓ %s launched, window %s\n  reattach: a ssh %s\n",v[2],out,v[2]);

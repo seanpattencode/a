@@ -54,6 +54,7 @@ static int chain(int op,char**out){
   int home=!strncmp(line,self,strlen(self)),remote=!home&&!strncmp(line,"primary=",8);
   U*tag=b;
   if(!ok&&op>=0)goto done;
+  if(op==Key){memcpy(txt,line,n-39);r=0;goto done;}
   if(op==Fetch){r=!home||fwrite(b,1,n,stdout)!=n;goto done;}
   if(put||(remote&&(op==Pull||op==Edit))){
     if(put){
