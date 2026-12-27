@@ -7,10 +7,15 @@ g=lambda k,d='':(re.search(r'^'+k+r': *(\S+)',_cfg,re.M)or(0,d))[1]
 AG=g('m_agent','claude');MD=g('m_model');EF=g('m_effort');PM=g('m_perms','bypass')
 CF='--dangerously-skip-permissions'+(MD and' --model '+MD)+(EF and' --effort '+EF) # same flags a res resumes with
 def sel(k,v,o):return'<select class=bb onchange="cf(\''+k+' \'+this.value)">'+''.join('<option'+(' selected'if x==v else'')+'>'+x+'</option>'for x in o)+'</select>'
-DVS=lambda:[DEV]+sorted(f[:-4]for f in os.listdir(D+'/ssh')if f.endswith('.txt')and f!='description.txt') # this box + every ssh host (fleet dispatch, Sean 2026-09-21)
-P0=g('prompt','default');TP=D+'/common/prompts/task-agent.txt' # a j appends common/prompts/<P0>.txt under every spawn (data.c dprompt); none = appends nothing
+DVS=lambda:[DEV]+sorted(f[:-4]for f in os.listdir(SS+'/ssh')if f.endswith('.txt')and f!='description.txt')
+P0=g('prompt','default');DG=os.path.dirname(D)+'/primary/git'
+try:roots=open(DG+'/.source').read().strip()
+except FileNotFoundError:roots=''
+SS=DG if 'S' in roots and roots[0]!='T' else D
+if not re.search('p|Local',roots,re.I):DG=D
+TP=DG+'/common/prompts/task-agent.txt'
 DEV=os.uname().nodename
-TS='tasks.txt tasks-done.txt common/prompts/task-agent.txt'
+TS='tasks.txt tasks-done.txt'
 SYNC=f'flock {D}/.tasksync sh -c "cd {D}&&git add {TS} 2>/dev/null;git commit -qm task -- {TS}" >/dev/null 2>&1 &'  # LOCAL commit only: adata/git main has no push uplink; fleet sync distributes
 tm=lambda f:subprocess.run(['tmux','list-panes','-s','-t','a','-F',f],capture_output=True,text=True).stdout.splitlines()
 def blocks():
@@ -81,8 +86,11 @@ def setblock(n,t): # first line = title; `== ==` re-added if dropped
  if not L[0].startswith('== '):L[0]=f'== {L[0].strip("= ").strip()} =='
  ls[hi[n-1]:hi[n]]=L+[''];open(F,'w').write('\n'.join(ls)+'\n');threading.Thread(target=os.system,args=(SYNC,),daemon=True).start();return'✓'
 def pset(t):
- open(TP,'w').write(t.rstrip('\n')+'\n');threading.Thread(target=os.system,args=(SYNC,),daemon=True).start();return'✓ prompt saved → '+TP
-TA="You are an agent spawned to help your user accomplish the task described above. You should do this step by step with the user rather than all at once and expect that this process will result in slight or major changes in the above task as preliminary steps change what the user realizes is valuable and they review the output at each step to be able to direct the next one. You should gather context as needed then propose the most straightforward simplified thing to do and then wait for the user to ok it or modify it before actually proceeding with actions or coding beyond simply reading information. It is strongly recommended that each step be kept to under 200 token equivalent of code or information so that the user can review and redirect the thing continuously throughout the process and minimize the amount of errors and assumptions that can be made that differ from the user's goals." # Sean's text 2026-09-12 (typos cleaned as ordered); the task block is prepended by spawn(), never stored; override: adata/git/common/prompts/task-agent.txt
+ open(TP,'w').write(t.rstrip('\n')+'\n');g=['git','-C',DG]
+ subprocess.run(g+['add','--',TP],check=True)
+ if subprocess.call(g+['diff','--quiet','HEAD','--',TP]):subprocess.run(g+['commit','-qm','task','--',TP],check=True)
+ return'✓ saved → '+TP
+TA="You are an agent spawned to help your user accomplish the task described above. You should do this step by step with the user rather than all at once and expect that this process will result in slight or major changes in the above task as preliminary steps change what the user realizes is valuable and they review the output at each step to be able to direct the next one. You should gather context as needed then propose the most straightforward simplified thing to do and then wait for the user to ok it or modify it before actually proceeding with actions or coding beyond simply reading information. It is strongly recommended that each step be kept to under 200 token equivalent of code or information so that the user can review and redirect the thing continuously throughout the process and minimize the amount of errors and assumptions that can be made that differ from the user's goals." # Sean's text 2026-09-12 (typos cleaned as ordered); the task block is prepended by spawn(), never stored; override: common/prompts/task-agent.txt
 def spawn(n,msg=''): # a-side, no i bridge (Sean 2026-09-05)
  ls,hi=blocks()
  if not 0<n<len(hi):return'x bad task'
@@ -94,7 +102,7 @@ def spawn(n,msg=''): # a-side, no i bridge (Sean 2026-09-05)
  if os.environ.get('TASK_DRY'):return'dry: label %s, prompt %d chars'%(lab,len(pr))
  dv=g('m_dev')
  if dv and dv!=DEV: # RAW ssh, prompt over stdin: a ssh caps streams and re-quotes (backup.sh precedent); tag ssh:<dev>:<idx> is what /op, term and fleetview stream
-  try:kv=dict(l.split(': ',1)for l in open(D+f'/ssh/{dv}.txt')if': 'in l)
+  try:kv=dict(l.split(': ',1)for l in open(SS+f'/ssh/{dv}.txt')if': 'in l)
   except OSError:return'x unknown spawn device %r — options: '%dv+' '.join(DVS())
   hp=kv['Host'].strip();pt='22'
   if':'in hp.split('@')[-1]:hp,pt=hp.rsplit(':',1)
@@ -130,7 +138,7 @@ def resume(n):
 def page(): # Local navigation; rank = file order, date = soonest first.
  MO=json.loads(os.getenv('A_MODELS')or subprocess.run([sys.executable,__file__[:-7]+'models.py'],capture_output=True,text=True).stdout)
  W={};[W.setdefault(p[0],p[1:])for p in(l.split('\t')for l in tm('#{window_name}\t#{session_name}:#{window_index}\t#{pane_current_command}'))if len(p)==3];S=live()
- B=lambda v,t,x='',_K={'archive':'4','down':'5','rank':'0','spawn':'3','resume':'3','go':'3','agent':'a'}:(lambda k=_K.get(v):f'<button class=bb'+(f' data-k={k}' if k else '')+f' onpointerdown="tq(\'{v}\',this,\'{x}\')">{t}'+(f' ({k})' if k else '')+'</button>')();e=html.escape;LM=lambda t:re.sub(r'(?m)^(\[LLM.*)',r'<i style=color:#666>\1</i>',e(t));ls,hi=blocks();O=range(len(hi)-1);mo=MO.get(AG)or MO['claude'];apnd=P0!='none'and os.path.exists(D+'/common/prompts/'+P0+'.txt')
+ B=lambda v,t,x='',_K={'archive':'4','down':'5','rank':'0','spawn':'3','resume':'3','go':'3','agent':'a'}:(lambda k=_K.get(v):f'<button class=bb'+(f' data-k={k}' if k else '')+f' onpointerdown="tq(\'{v}\',this,\'{x}\')">{t}'+(f' ({k})' if k else '')+'</button>')();e=html.escape;LM=lambda t:re.sub(r'(?m)^(\[LLM.*)',r'<i style=color:#666>\1</i>',e(t));ls,hi=blocks();O=range(len(hi)-1);mo=MO.get(AG)or MO['claude'];apnd=P0!='none'and os.path.exists(DG+'/common/prompts/'+P0+'.txt')
  def row(i,h,body):
   pv='\n'.join(l for l in body.splitlines() if not l.startswith(('resume: ','sid: ','dev: ')))
   m=re.search(TAG,h);w=m[1]if m else'';sd=next((l[5:].strip()for l in body.splitlines()if l.startswith('sid: ')),'');rs=next((l[8:].strip()for l in body.splitlines()if l.startswith('resume: ')),'');dvc=next((l[5:].strip()for l in body.splitlines()if l.startswith('dev: ')),'')

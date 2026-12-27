@@ -14,7 +14,7 @@ static int store_idx(const char*p,void*d,size_t n,int fresh){
 static char role[36]="Primary: unassigned";
 static int chain(int op,char**out){
   typedef unsigned char U;
-  static U rev[16];static int editing;
+  static U rev[16];static int editing;static char t[B];
   char*txt=op>=Edit?*out:0;
   static void*h;const char*s[]={"libsodium.so.26","libsodium.so.23","libsodium.so","/opt/homebrew/lib/libsodium.dylib","libsodium.dylib",0};
   for(int i=0;!h&&s[i];i++)h=dlopen(s[i],RTLD_NOW);
@@ -28,7 +28,6 @@ static int chain(int op,char**out){
   if(!u)return 1;
   snprintf(self,B,"primary=%s@%.*s.local:%s/%s\n",u,(int)strcspn(DEV,"."),DEV,DDIR,p);
   if(op==1||op>=72){
-    static char t[B];
     U v[B+72],*q=(U*)txt;size_t z=(size_t)op;
     if(op==1){
       q=v;
@@ -70,10 +69,10 @@ static int chain(int op,char**out){
     if((z!=n||memcmp(v,b,n))&&store_idx(p,v,z,0))goto done;
     n=z;tag=v;data[n-40]=0;r=0;}
   if(op<0){
-    static char info[B];
+    char*extra=readf("storage.txt",0);
     sscanf(line,"primary=%*[^@]@%25[a-zA-Z0-9_-]",role+9);
-    snprintf(info,B,"%s · %zu bytes\n\nPrimary (authoritative)\n%.*s\n%s\n\nIndex on %s\n%s/%s\n\nKey file\n%s/%s\n\nEncryption\nXSalsa20-Poly1305 · 256-bit key · libsodium",ok?"Local chain verified":"Verification failed",n,(int)hdr-9,home||remote?line+8:"Unassigned",home?"Other devices sync here.":remote?"Local copy. Edits go to the primary.":"Local only.",DEV,DDIR,p,DDIR,k);
-    *out=key||fexists("chain")?info:"";r=!ok&&**out;}
+    snprintf(t,B,"%s · %zu bytes\n\nPrimary (authoritative)\n%.*s\n%s\n\nDocs · %s\n%s/adocs\nPrompts · %s\n%s/common/prompts\nNotes %s/notes\nSSH %s/ssh\n%s\nIndex\n%s/%s\n\nKey file\n%s/%s\n\nEncryption\nXSalsa20-Poly1305 · 256-bit · libsodium",ok?"Local chain verified":"Verification failed",n,(int)hdr-9,home||remote?line+8:"Unassigned",home?"Other devices sync here.":remote?"Local copy. Edits go to the primary.":"Local only.",label('D'),DOC,label('P'),PR,NT,SH,extra?extra:"Backup · none recorded\n",DDIR,p,DDIR,k);free(extra);
+    *out=key||fexists("chain")?t:"";r=!ok&&**out;}
   if(op==Pack){memcpy(txt,key,32);memcpy(txt+32,b,n);r=(int)n+32;}
   if(!op){*out="";r=fwrite(data,1,n-40,stdout)!=n-40;}
   if(op==Edit){
@@ -103,6 +102,7 @@ static int cmd_sync(int c,char**v){
   if(c>3||(menu?!tty:*a&&op<0&&strcmp(a,"status"))){
     puts("a sync  Refresh from primary\n menu   Setup\n status Paths\n show   Local text\n create Make this primary");
     return strcmp(a,"-h")&&strcmp(a,"--help")&&strcmp(a,"help");}
+  if(op==Pull&&nshare()&&system("a notesync"))return 1;
   int r=chain(op,&x);
   if(menu||(!*a&&!*x&&tty)){
     op=pick_primary(*x,role);

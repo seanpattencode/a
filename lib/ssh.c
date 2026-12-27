@@ -85,7 +85,8 @@ static void ssh_savex(const char*dir,const char*n,const char*h,const char*pw,con
     int l=snprintf(d,B,"Name: %s\nHost: %s\n",n,h);
     if(pw&&pw[0])l+=snprintf(d+l,(size_t)(B-l),"Password: %s\n",pw);
     if(k&&v&&v[0])snprintf(d+l,(size_t)(B-l),"%s: %s\n",k,v);
-    writef(f,d);snprintf(f,P,"%s/i_cache.txt",DDIR);unlink(f);
+    writef(f,d);snprintf(d,P,"%s/i_cache.txt",DDIR);unlink(d);
+    if(SH==primary){if(!doclock())puts(doclog(f));return;}
     char g[B];snprintf(g,B,"flock /tmp/.a_git.lock sh -c \"cd %s;git add ssh/%s.txt&&git commit -qm ssh:%s&&git push -q\" 2>/dev/null &",SROOT,n,n);(void)!system(g);}
 typedef struct{char name[128],host[256],pw[256],jump[256],jpw[256],fb[128],hint[256],path[P];}host_t;
 static int ssh_num(const char*s){return s[strspn(s,"0123456789")]?-1:atoi(s);}
@@ -93,7 +94,7 @@ static int ssh_idx(const char*a,const host_t*H,int nh){
     for(int i=0;i<nh;i++)if(!strcasecmp(H[i].name,a))return i;return ssh_num(a);}
 static int cmd_ssh(int argc,char**argv){
     AB;
-    char dir[P];snprintf(dir,P,"%s/ssh",SROOT);mkdirp(dir);
+    char dir[P];snprintf(dir,P,"%s/ssh",argc>3&&!strcmp(argv[2],"--legacy")?SROOT:SH);mkdirp(dir);
     host_t H[32]={0};int nh=0;
     char paths[32][P];int np=listdir(dir,paths,32);
     for(int i=np-1;i>=0&&nh<32;i--){
@@ -316,7 +317,7 @@ static int cmd_ssh(int argc,char**argv){
                 if(ws&&!ws[4]&&(size_t)(ws-H[i].name)==bl&&!strncasecmp(H[i].name,H[idx].name,bl)){f=i;break;}}
             if(f>=0){idx=f;ssh_parse(H[idx].host,hp,port);}
             else if(bl){size_t u=(size_t)(ph-hp);snprintf(hp+u,256-u,"%.*s.local",(int)bl,H[idx].name);dns=1;}}}
-    name=H[idx].name;fprintf(stderr,"a ssh: legacy %s\n",name);}
+    name=H[idx].name;fprintf(stderr,"a ssh: %s %s\n",!legacy&&SH==primary?"local":"legacy",name);}
     {char cmd[B]="",c[B*3],cd[64]="",cs[B]="",opts[B];
         {char cwd[P];size_t hl=strlen(HOME);if(getcwd(cwd,P)&&!strncmp(cwd,HOME,hl)&&cwd[hl]=='/'){char*p=cwd+hl+1;char*s=strchr(p,'/');if(s)*s=0;if(*p&&*p!='.')snprintf(cd,64,"cd ~/%s 2>/dev/null;",p);}}
         for(int i=ci;i<argc;i++){int l=(int)strlen(cmd);snprintf(cmd+l,(size_t)(B-l),"%s%s",l?" ":"",argv[i]);}
@@ -339,7 +340,7 @@ static int cmd_ssh(int argc,char**argv){
 static int cmd_swarm(int c,char**v){
     if(c<4){char ex[128]="";
         if(c==3)snprintf(ex,128,"%s",v[2]);
-        else{char gc[B];snprintf(gc,B,"grep -h '^Name:' %s/ssh/*.txt 2>/dev/null|sed 's/Name: //'|grep -v %s|head -1",SROOT,DEV);pcmd(gc,ex,128);ex[strcspn(ex,"\n")]=0;}
+        else{char gc[B];snprintf(gc,B,"grep -h '^Name:' %s/ssh/*.txt 2>/dev/null|sed 's/Name: //'|grep -v %s|head -1",SH,DEV);pcmd(gc,ex,128);ex[strcspn(ex,"\n")]=0;}
         if(!ex[0])snprintf(ex,128,"<device>");
         printf("\033[1ma sw %s \"summarize the last commit\"\033[0m\n",ex);
         printf("  \033[2m→ ssh-launch a claude job on %s; prints its tmux window + reattach (a ssh %s)\033[0m\n",ex,ex);

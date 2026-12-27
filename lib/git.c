@@ -45,9 +45,13 @@ static void sync_bg(void) {
     pid_t p=fork();if(p<0)return;if(p>0){waitpid(p,NULL,WNOHANG);return;}
     if(fork()>0)_exit(0);setsid();freopen("/dev/null","w",stdout);freopen("/dev/null","w",stderr);sync_repo();_exit(0);
 }
-/* Note uploads never commit the worktree. */
-static void note_url(const char*fn,const char*msg,char*out){
-    if(!fn){if(out)snprintf(out,256,"save failed");return;}
+static const char*note_url(const char*fn,const char*msg){
+    static char l[P+256];
+    if(!fn)return "Save failed";
+    if(nshare()){char o[128];signal(SIGCHLD,SIG_DFL);
+        int r=pcmd("a notesync",o,128);o[strcspn(o,"\n")]=0;
+        snprintf(l,sizeof l,"%s%s\nLocal file · %s",r?"Saved locally. Master unconfirmed. Run a sync.":"✓ Saved to ",r?"":o,fn);return l;}
+    if(NT==primary)return doclock()?"Locked":doclog(fn);
     const char*rel=fn;size_t sl=strlen(SROOT);if(!strncmp(fn,SROOT,sl)&&fn[sl]=='/')rel=fn+sl+1;
     int fd=open("/tmp/.a_note.lock",O_CREAT|O_WRONLY|O_CLOEXEC,0644);if(fd>=0)flock(fd,LOCK_EX);
     char c[B*2],o[512]="";
@@ -57,9 +61,5 @@ static void note_url(const char*fn,const char*msg,char*out){
         "gh api --method PUT \"repos/$r/contents/%s\" -f message=%s -f content=\"$d\" --jq .content.html_url",SROOT,fn,fn,rel,msg);
     pcmd(c,o,512);o[strcspn(o,"\n")]=0;
     if(fd>=0)close(fd);
-    char l[300];if(!strncmp(o,"https",5))snprintf(l,300,"saved \342\206\222 %s",o);else snprintf(l,300,"saved locally · sync FAILED · retry: a sync");
-    if(out)snprintf(out,256,"%s",l);else puts(l);}
-static const char*sync_age(void){static char b[16];char p[P];
-    snprintf(p,P,"%s/.git/FETCH_HEAD",SROOT);struct stat st;
-    if(stat(p,&st))return"never";
-    strftime(b,16,"%H:%M:%S",localtime(&st.st_mtime));return b;}
+    if(!strncmp(o,"https",5))snprintf(l,300,"saved \342\206\222 %s",o);else snprintf(l,300,"saved locally · sync FAILED · retry: a sync");
+    return l;}

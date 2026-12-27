@@ -51,25 +51,26 @@ static void prompt_freshness(FILE*f){
     snprintf(c,B,"cd '%s';(git fetch -q origin main &);B=$(git rev-list --count HEAD..origin/main 2>/dev/null);U=$(git status -s 2>/dev/null|wc -l);[ \"${B:-0}$U\" != \"00\" ]&&echo \"a: $B behind origin/main, $U dirty. pull: git -C %s pull --ff-only\"",SDIR,SDIR);
     pcmd(c,b,256);if(b[0])fprintf(f,"%s\n",b);
 }
-static int write_prompt_file(const char *path, const char *wd, const char *extra) {
-    FILE *f=fopen(path,"w");if(!f)return 0;
+static char*write_prompt_file(const char *path, const char *wd, const char *extra) {
+    char*out=NULL;size_t len;FILE*f=path?fopen(path,"w"):open_memstream(&out,&len);if(!f)return NULL;
     prompt_freshness(f);
     {struct timespec ts;clock_gettime(CLOCK_REALTIME,&ts);struct tm*lt=localtime(&ts.tv_sec);char d[40],z[8];strftime(d,40,"%a %Y-%m-%d %H:%M:%S",lt);strftime(z,8,"%Z",lt);fprintf(f,"Current time: %s.%09ld %s (check vs market hours)\n",d,ts.tv_nsec,z);}
-    const char *dp=dprompt(),*cp=cfget("claude_prefix");
-    if(dp[0])fprintf(f,"%s\n",dp);
+    char *dp=dprompt(),*cp=cfget("claude_prefix");
+    if(dp){fprintf(f,"%s \n",dp);free(dp);}
     if(cp[0])fprintf(f,"%s\n",cp);
     fprintf(f,"When work finished, run a done \"[<test>cmd</test>][<diff>files</diff>][<doc>files</doc>][<do>key::label::cmd||key::label::cmd</do>] msg\""
         " — msg: one simple sentence. Quoted test output: beginning...end, 4 lines max. No spacing between report sections (diff shows better). Spawns diff + live-PTY test panes; <do> keys run cmd on keypress; <doc> images show inline in a review."
         " a tools: a done a help a diff a push [msg] a note <text> a cat 2|3 a ssh\n");
-    char af[P];snprintf(af,P,"%s/AGENTS.md",wd);
+    char af[P];snprintf(af,P,"%s/AGENTS.md",wd?wd:SDIR);
     char *amd=readf(af,NULL);if(amd){fprintf(f,"%s\n",amd);free(amd);}
     if(extra&&extra[0])fprintf(f,"\nTask: %s\n",extra);
-    {char ip[P];snprintf(ip,P,"%s/mem/index.txt",SROOT);char *iv=readf(ip,NULL);
+    {char ip[P];snprintf(ip,P,"%s/mem/index.txt",DOC);char *iv=readf(ip,NULL);
      if(iv){fprintf(f,"\n==> mem index <==\n%s\n",iv);free(iv);}}
     fprintf(f,"\nInstalled tools on this device:\n");
     FILE*tp=popen("ls $(echo \"$PATH\"|tr : ' ') 2>/dev/null|sort -u","r");
     if(tp){char b[8192];size_t n;while((n=fread(b,1,8192,tp))>0)fwrite(b,1,n,f);pclose(tp);}
-    fclose(f);return 1;
+    if(!wd){snprintf(af,P,"%s/a_cat.txt",DDIR);char*b=readf(af,NULL);if(b){fputs(b,f);free(b);}}
+    fclose(f);return out;
 }
 static void jcmd_fill(char*b,int cont,const char*wd,const char*extra){
     char ctxf[P],xsuf[512]="";snprintf(ctxf,P,"%s/a_ctx_%d.txt",TMP,(int)getpid());

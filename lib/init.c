@@ -1,3 +1,16 @@
+static char primary[P],picks[24],rdir[P];
+static char*baseof(int k){return k&&(strchr(picks,k)||strchr(picks,k+32))?primary:SROOT;}
+static void roots(void){
+    snprintf(primary,P,"%s/primary/git/.source",AROOT);
+    FILE*f=fopen(primary,"r");*strrchr(primary,'/')=0;*picks=0;
+    if(f){if(fgets(picks,24,f)){if(*picks=='T')strcpy(picks,"dp");if(*picks=='L')strcpy(picks,"DP");}fclose(f);}
+    snprintf(rdir,P,"%s/notes",baseof('N'));}
+static char*label(int k){return baseof(k)==SROOT?"Legacy Git":strchr(picks,k)?"Local Git":"TEST COPY ONLY";}
+#define DOC baseof('D')
+#define PR baseof('P')
+#define NT baseof('N')
+static int nshare(void){char f[P];snprintf(f,P,"%s/notes.git/config",DDIR);return NT==primary&&!access(f,F_OK);}
+#define SH baseof('S')
 /* init */
 static void init_paths(void) {
     const char *h = getenv("HOME");
@@ -19,17 +32,13 @@ static void init_paths(void) {
 #else
     ssize_t n = readlink("/proc/self/exe", self, P - 1);
 #endif
-    if (n > 0) {
-        self[n] = 0; char *s = strrchr(self, '/');
-        if (s) { *s = 0;
-            {char *al=strstr(self,"/adata/local");if(al)*al=0;}
-            snprintf(SDIR, P, "%s", self);
-            snprintf(AROOT, P, "%s/adata", self);
-            snprintf(SROOT, P, "%s/git", AROOT);
-        }
-    }
-    {const char*e=getenv("A_SDIR");if(e&&*e){snprintf(SDIR,P,"%s",e);snprintf(AROOT,P,"%s/adata",e);snprintf(SROOT,P,"%s/git",AROOT);}}
-    if (!SROOT[0]) { snprintf(AROOT, P, "%s/a/adata", h); snprintf(SROOT, P, "%s/git", AROOT); }
+    const char*e=getenv("A_SDIR");
+    if(e&&*e)snprintf(SDIR,P,"%s",e);
+    else if(n>0&&memchr(self,'/',(size_t)n)){self[n]=0;*strrchr(self,'/')=0;char*a=strstr(self,"/adata/local");if(a)*a=0;strcpy(SDIR,self);}
+    else snprintf(SDIR,P,"%s/a",h);
+    snprintf(AROOT,P,"%s/adata",SDIR);
+    snprintf(SROOT,P,"%s/git",AROOT);
+    roots();
     snprintf(DDIR, P, "%s/local", AROOT);
 #ifdef __CYGWIN__  /* Bundled tools before Windows Git; environ avoids setenv's ~28ms conversion. */
     if(!getenv("A_PYOK")){static char p[B*4];snprintf(p,sizeof p,"PATH=%s:/bin:%s",DDIR,getenv("PATH"));for(char**e=environ;*e;e++)if(!strncmp(*e,"PATH=",5))*e=p;}

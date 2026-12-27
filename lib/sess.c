@@ -309,8 +309,8 @@ static int cmd_i(int argc, char **argv) { (void)argc; (void)argv;
             buf[0]=0;blen=0;sel=0;continue;}
         if(do_pick&&!cfgmode&&!prefix[0]&&blen&&sel<vo){int ta=sel?sel:tgt;
             if(ta==4){draft=strdup(buf);buf[0]=0;blen=sel=0;cfgmode=1;continue;}
-            if(ta==1||ta==2){char nd[P];snprintf(nd,P,"%s/notes",SROOT);mkdirp(nd);
-                if(ta==1)snprintf(lastnote,P,"%s",note_save(nd,buf));else{task_py("add",buf);snprintf(lastnote,P,"%s/tasks.txt",SROOT);}sync_bg();SNIP;
+            if(ta==1||ta==2){mkdirp(rdir);
+                if(ta==1)snprintf(lastnote,P,"%s",note_save(rdir,buf));else{task_py("add",buf);snprintf(lastnote,P,"%s/tasks.txt",SROOT);}if(ta==2||NT==SROOT)sync_bg();SNIP;
                 snprintf(jstat,sizeof jstat,"✓ %s saved",ta==1?"note":"task");
                 lastwin[0]=0;buf[0]=0;blen=0;sel=-1;continue;}
             if(ta==3){char u[B*3];int l=snprintf(u,sizeof u,"https://google.com/search?q=");
@@ -333,7 +333,7 @@ static int cmd_i(int argc, char **argv) { (void)argc; (void)argv;
             snprintf(jstat,sizeof jstat,"→ win %s · %s%s/%s",lastidx,ag,ds,ef);buf[0]=0;blen=0;sel=-1;continue;}
         if(do_pick&&na&&sel==0){IRST;char c[64];snprintf(c,64,"tmux select-window -t %s",lastwin);(void)!system(c);return 0;}
         if(do_pick&&nn&&sel>=0&&sel<nn){IRST;
-            if(sel){char u[P+40];snprintf(u,sizeof u,"http://localhost:1111/doc?f=%s",lastnote+strlen(SROOT)+1);
+            if(sel){char u[P+40];snprintf(u,sizeof u,"http://localhost:1111/doc?f=%s",lastnote+strlen(strstr(lastnote,"/notes/")?NT:SROOT)+1);
                 (void)!system("a ui on >/dev/null 2>&1");bg_exec(OPENER,u);return 0;}
             execvp("a",(char*[]){"a",lastnote,NULL});return 0;}
         if(do_pick&&nm&&sel>=vo&&sel-vo<nm){char*m=fm[sel-vo],cmd[256];

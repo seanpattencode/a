@@ -496,8 +496,8 @@ static int cmd_cat(int c,char**v){perf_disarm();  /* newest first, whole under A
         CTX_EMIT(fp2,de->d_name)}closedir(dd);}}
     #undef CTX_EMIT
     size_t cl2=l;
-    if(!getenv("A_NOPROMPT")){const char*ap=cfget("prompt");if(!*ap)ap="default";char p[P];snprintf(p,P,"%s/common/prompts/%s.txt",SROOT,ap);FILE*f=fopen(p,"r");
-     if(f){char hd[64];size_t hl2=(size_t)snprintf(hd,64,"\n==> prompt: %s <==\n",ap);GA(hd,hl2);char pb[512];size_t r;while((r=fread(pb,1,512,f))>0){GA(pb,r);}fclose(f);nf++;}}
+    if(!getenv("A_NOPROMPT")){char*txt=dprompt();
+     if(txt){char hd[128];size_t z=(size_t)snprintf(hd,sizeof hd,"\n==> prompt: %.96s <==\n",active_prompt());GA(hd,z);GA(txt,strlen(txt));free(txt);nf++;}}
     if(!d)return 1;d[l]=0;
     char tf[P];snprintf(tf,P,"%s/local/a_cat.txt",AROOT);writef(tf,d);
     {int lc=0;for(size_t i=0;i<l;i++)if(d[i]=='\n')lc++;dprintf(1,"Read %s (%d lines) in full. CONTEXT %s: %d files, %d /a as map (10+5 lines), %d stubbed (A_CB=%zu)\n\n",tf,lc,nst?"INCOMPLETE":"COMPLETE",nf,nam,nst,bud);}
@@ -519,12 +519,12 @@ static int cmd_j(int c,char**v){
     if(c==3&&!strcmp(v[2],"a")){if(!getenv("TMUX")){puts("x Needs tmux");return 1;}
         char cf[P],pr[B],cm[B],pid[64];snprintf(cf,P,"%s/job_context.txt",DDIR);
         {char nd[P];FILE*f=fopen(cf,"w");if(f){
-            snprintf(nd,P,"%s/notes",SROOT);int nn=load_notes(nd,NULL);
+            int nn=load_notes(rdir,NULL);
             for(int i=0;i<nn;i++)fprintf(f,"%d. %s\n",i+1,gn[i].t);
             fputs("\n",f);snprintf(nd,P,"%s/tasks.txt",SROOT);char*tt=readf(nd,NULL);int k=0;
             for(char*l=tt;l&&*l;){int L=(int)strcspn(l,"\n");if(!strncmp(l,"== ",3))fprintf(f,"%d. %.*s\n",++k,L,l);l+=L+(l[L]=='\n');}
             free(tt);fclose(f);}}
-        snprintf(pr,B,"%s/common/prompts/job.txt",SROOT);
+        snprintf(pr,B,"%s/common/prompts/job.txt",PR);
         char*ap=readf(pr,NULL);snprintf(pr,B,"%s\nContext: cat %s",ap?ap:"Ask what to work on. cat a.c for source.",cf);if(ap)free(ap);
         {char ctxf[P];snprintf(ctxf,P,"%s/a_ctx_%d.txt",TMP,(int)getpid());
         write_prompt_file(ctxf,SDIR,pr);

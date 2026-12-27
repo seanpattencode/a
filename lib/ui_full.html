@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,interactive-widget=resizes-content">
-<style>*{font-family:system-ui}[data-go]{touch-action:manipulation;cursor:pointer}.b{padding:16px 24px;font-size:24px;background:#000;color:#fff;border:2px solid #fff;border-radius:8px;cursor:pointer}.f{appearance:none;background:#000;color:#fff;border:1px solid #333;border-radius:8px}.ni{padding:6px 0;color:#aaa;border-bottom:1px solid #222;display:flex;align-items:center}.nx{background:none;border:1px solid #555;color:#888;padding:12px 20px;margin-right:10px;border-radius:4px;cursor:pointer;font-size:16px}.pg{display:block;margin:8px 0;padding:16px 26px;font-size:21px;color:#fff;background:#000;border:1px solid #fff;border-radius:12px;cursor:pointer;touch-action:manipulation}.pg:active{background:#222}#v_model button{padding:10px;margin:0 0 8px;font-size:18px}.v{position:absolute;inset:0;height:100vh;box-sizing:border-box;display:flex;flex-flow:column;visibility:hidden}.v.on{visibility:visible}.oc{display:flex;flex-flow:column;align-items:center;justify-content:center;height:46px;box-sizing:border-box;padding:2px 8px;border:1px solid #fff;border-radius:6px;min-width:0}.oc b{font-size:10px;font-weight:400;color:#fff;white-space:nowrap}.oc:has(:focus-visible){background:#fff}.oc:has(:focus-visible) *{color:#000;background:#fff}.oc select{appearance:none;background:#000;border:0;color:#fff;font-size:14px;text-align:center;min-width:0;max-width:100%;text-overflow:ellipsis;outline:none}option{font-size:16px;background:#000;color:#fff}.cr{display:flex;flex-direction:column-reverse}.ob{border:0;border-top:1px solid #fff;background:none;color:#fff;padding:12px;font:22px system-ui}.ob:focus-visible,#bmdash .pg:focus-visible,#v_model button:focus{background:#fff;color:#000;outline:0}@keyframes mp{50%{box-shadow:0 0 0 4vmin #fff4}}#mh b{color:#fff}@media(max-height:540px){#v_model h2{margin:4px 0}#v_model .pg{padding:6px}}</style>
+<style>*{font-family:system-ui}[data-go]{touch-action:manipulation;cursor:pointer}.b{padding:16px 24px;font-size:24px;background:#000;color:#fff;border:2px solid #fff;border-radius:8px;cursor:pointer}.f{appearance:none;background:#000;color:#fff;border:1px solid #333;border-radius:8px}.ni{padding:6px 0;color:#aaa;border-bottom:1px solid #222;display:flex;align-items:center}.nx{background:none;border:1px solid #555;color:#888;padding:12px 20px;margin-right:10px;border-radius:4px;cursor:pointer;font-size:16px}.pg{display:block;margin:8px 0;padding:16px 26px;font-size:21px;color:#fff;background:#000;border:1px solid #fff;border-radius:12px;cursor:pointer;touch-action:manipulation}.pg:active{background:#222}#nl.synced time:after{content:"✓ Synced";display:block;color:#8fd}#ns:first-line{font:bold 17px system-ui}#v_model button{padding:10px;margin:0 0 8px;font-size:18px}.v{position:absolute;inset:0;height:100vh;box-sizing:border-box;display:flex;flex-flow:column;visibility:hidden}.v.on{visibility:visible}.oc{display:flex;flex-flow:column;align-items:center;justify-content:center;height:46px;box-sizing:border-box;padding:2px 8px;border:1px solid #fff;border-radius:6px;min-width:0}.oc b{font-size:10px;font-weight:400;color:#fff;white-space:nowrap}.oc:has(:focus-visible){background:#fff}.oc:has(:focus-visible) *{color:#000;background:#fff}.oc select{appearance:none;background:#000;border:0;color:#fff;font-size:14px;text-align:center;min-width:0;max-width:100%;text-overflow:ellipsis;outline:none}option{font-size:16px;background:#000;color:#fff}.cr{display:flex;flex-direction:column-reverse}.ob{border:0;border-top:1px solid #fff;background:none;color:#fff;padding:12px;font:22px system-ui}.ob:focus-visible,#bmdash .pg:focus-visible,#v_model button:focus{background:#fff;color:#000;outline:0}@keyframes mp{50%{box-shadow:0 0 0 4vmin #fff4}}#mh b{color:#fff}@media(max-height:540px){#v_model h2{margin:4px 0}#v_model .pg{padding:6px}}</style>
 <body style="margin:0;height:100vh;background:#000;overflow:hidden">
 <span id=pms style="position:fixed;top:2px;right:6px;font:12px monospace;color:#fff;background:#000a;padding:2px 6px;z-index:9998;pointer-events:none"></span>
 <div id=v_index class=v style="align-items:center;overflow-y:auto;flex-direction:column-reverse">
@@ -8,7 +8,7 @@
   <div id=ocs style="display:none;flex-direction:column-reverse;gap:4px;padding:6px;border-bottom:1px solid #fff"><div class=oc><b>sends to &#9662;</b><select id=agb onchange="agsel(this.selectedIndex);qi.oninput()"></select></div><div class=oc id=amc style="display:none"><b>model &#9662;</b><select id=amd onchange="localStorage['am'+agv()]=this.value"></select></div><div class=oc id=aec style="display:none"><b>effort &#9662;</b><select id=aef onchange="localStorage['ae'+agv()]=this.value"></select></div><div class=oc><b>run on &#9662;</b><select id=dev>__DO__</select></div><div class=oc><b>in folder &#9662;</b><select id=pj></select></div><div class=oc><b>serving from &#9662;</b><select id=sf onchange="fetch('/api/remote?host='+this.value,{method:'POST'}).then(()=>location.reload())">__DO__</select><script>fetch('/api/remote').then(r=>r.text()).then(h=>sf.value=sf.h=h)</script></div></div></form>
   <div id=mtx hidden style="width:min(96vw,600px);margin-top:8px;color:#fff;font-size:18px"></div>
   <div style="text-align:center;margin-top:8px"><span id=qh style="color:#555;font-size:15px">tap a page · or type a command / prompt · more ▾</span></div>
-  <div id=qo style="width:90vw;max-width:800px;margin-top:24px"></div>
+  <div id=qo style="overflow-wrap:anywhere;width:90vw;max-width:800px;margin-top:24px"></div>
   <script src="/bm?js" defer></script>
 </div>
 <div id=v_clock class=v style="flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000"><div id=ckt style="font:700 15vw ui-monospace,monospace;color:#fff"></div><div id=ckd style="color:#bbb;font:26px ui-monospace,monospace"></div><div id=ckl style="color:#888;font:16px ui-monospace,monospace"></div></div>
@@ -17,6 +17,7 @@
 </div>
 <iframe id=v_tasks class=v style="width:100%;border:0"></iframe>
 <iframe id=v_profile class=v style="width:100%;border:0;background:#000"></iframe><div id=v_model class=v style="color:#fff;width:min(92vw,560px);margin:auto;overflow:auto"><h2>Sync</h2>
+__MI__
 <output id=rcpt class=f style="padding:9px;margin:0 0 8px;background:#13171b;overflow-wrap:anywhere;font:13px monospace">Checking…</output>
 <div id=unlock hidden><div id=notice></div><button class=pg onclick="op(event,'pull')">Sync now</button><button class=pg onclick="op(event,'edit')">View / edit index.txt</button><button class=pg onclick="location='/webrtc?add'">Add device</button></div>
 <dialog id=ixbox class=f onclose="ix.value=ixerr.innerText=''">index.txt · Keep the primary line.
@@ -29,19 +30,20 @@
 <button class=pg onclick="location='/webrtc?join'">Connect to an existing chain</button></div>
 <h2 style=margin-top:0>Model selector</h2><div id=mo tabindex=-1 class=cr style="flex:1 0 58px;overflow:auto"></div><b id=mcur></b><input id=mq class=pg oninput="MI=0;mr('search')"></div>
 <div id=v_mic class=v><div style="flex:none;display:flex;flex-flow:column;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid #333;text-align:center"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center"><div id=mdot onclick="mtg()" style="cursor:pointer;width:44px;height:44px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:22px">🎤</div><div id=mss style="color:#888;font-size:16px">mic off — tap or space</div><div class=oc style="height:36px"><b>mic &#9662;</b><select id=msel></select></div><div class=oc style="height:36px"><b>device ▾</b><select id=mdev onchange="mdv(value)">__DO__</select></div></div><div id=mh style="color:#888;font:13px monospace">say: <b>"new agent"</b> · <b>"next agent"</b> · <b>"close agent"</b> · <b>"backspace"</b> word · <b>"clear"</b> line · <b>"enter"</b> send · <b>"stop"</b> off · <b>"device homebox"</b> switch</div><div id=mt2 style="color:#fff;font-size:22px;max-width:96vw;min-height:28px"></div></div><iframe id=mif style="flex:1;width:100%;border:0;background:#000"></iframe></div>
-<div id=v_note class=v style="padding-top:20px;align-items:center">
+<div id=v_note class=v style="align-items:center;flex-flow:column-reverse">
   <form id=nf style="display:flex;flex-flow:column;gap:10px;width:95vw">
     <div id=dw style="display:none;flex-direction:column;gap:10px;align-items:center"><canvas id=dcv width=128 height=64 style="width:min(512px,90vw);image-rendering:pixelated;background:#fff;touch-action:none;cursor:crosshair"></canvas><div style="display:flex;gap:10px;width:100%"><button class=b type=button id=dsb onclick="dsave()" style="flex:1"></button><button class=b type=button onclick="dclr()">clear</button></div></div>
-    <textarea id=nc autofocus rows=1 placeholder="note — type, enter to save (shift-enter newline)" class=f style="width:100%;font-size:16px;padding:22px;box-sizing:border-box;resize:none;overflow:hidden" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();nf.requestSubmit()}"></textarea>
+    <button type=button class=f id=nr onclick=notes() style="padding:9px;font-size:15px"></button>
+    <textarea id=nc autofocus rows=1 placeholder="Note · Enter to save" class=f style="width:100%;font-size:16px;padding:22px;box-sizing:border-box;resize:none;overflow:hidden" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();nf.requestSubmit()}"></textarea>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <button class=b type=submit style="flex:1">save</button>
-      <button id=nsync class=b type=button onclick="var n=0;ns.textContent='⟳ syncing…';fetch('/api/sync',{method:'POST'});var p=setInterval(()=>fetch('/api/sync-status').then(r=>r.text()).then(t=>{if(t=='syncing')ns.textContent='⟳ syncing… '+(++n)+'s';else{clearInterval(p);ns.textContent='✓ synced '+t;notes()}}),1000)">sync</button>
+      <button class=b type=button onclick="go('#model')">Storage</button>
       <button class=b type=button data-go="/term">term</button>
       <button class=b type=button onclick="dw.style.display=dw.style.display=='none'?'flex':'none'">draw</button>
     </div>
   </form>
-  <div id=ns style="width:95vw;min-height:24px;margin-top:8px;font-size:18px;word-break:break-all"></div>
-  <div id=nl style="width:95vw;overflow-y:auto;flex:1;margin-top:10px">__NO__</div>
+  <div id=ns role=status style="width:95vw;font:13px monospace;overflow-wrap:anywhere;white-space:pre-line"></div>
+  <div id=nl style="overflow-wrap:anywhere;width:95vw;overflow-y:auto;flex:1;margin-top:10px"></div>
 </div>
 <script>
 var HF={'Content-Type':'application/x-www-form-urlencoded'},views={'/':'v_index','/term':'v_term','/note':'v_note','/tasks':'v_tasks','/mic':'v_mic','#clock':'v_clock','#profile':'v_profile','#model':'v_model'},MR=0,MS=0,PH=window.A&&A.hear;
@@ -60,11 +62,35 @@ ckt.textContent=(h%12||12)+':'+_ckP(d.getMinutes())+':'+_ckP(d.getSeconds())+' '
 ckd.textContent=d.toDateString().slice(0,3)+' '+d.getFullYear()+'-'+_ckP(d.getMonth()+1)+'-'+_ckP(d.getDate());
 ckl.textContent='transition +'+late.toFixed(3)+'ms · clock step '+_ckQ.toFixed(3)+'ms'+(on?'':' · bg untimed');
 var w=1000-Date.now()%1000;_ckTg=now()+w;setTimeout(_ck,Math.max(0,w-8));}_ck();
-function show(p){ixbox.close();if(p==='#mic')p='/mic';if(!views[p])p='/';pms.hidden=p==='#profile'||p==='/term';for(var k in views)window[views[k]].classList.toggle('on',k===p);if(p==='/term'){if(!tif.src)tif.src='/op';setTimeout(()=>{try{tif.contentWindow.focus()}catch{}},50)}if(p==='/note'){setTimeout(()=>nc.focus());notes();}if(p==='#profile')fetch('/api/omni',{method:'POST',body:'q=profile htmlbody'}).then(r=>r.text()).then(t=>{const i=t.indexOf('<!doctype'),j=t.lastIndexOf('</pre>');v_profile.srcdoc=i<0?t:t.slice(i,j>i?j:t.length)});if(p=='#model')mq.focus();if(p==='/mic'){mif.src||mdv(mdev.value);PH||(mls(),MS||msr());MR?mst():mtg()}if(p==='/'){qi.oninput();v_tasks.src='/tasks'}}
-async function notes(){nl.innerHTML=await(await fetch('/note-list')).text()}
+function show(p){ixbox.close();if(p==='#mic')p='/mic';if(!views[p])p='/';pms.hidden=p==='#profile'||p==='/term';for(var k in views)window[views[k]].classList.toggle('on',k===p);if(p==='/term'){if(!tif.src)tif.src='/op';setTimeout(()=>{try{tif.contentWindow.focus()}catch{}},50)}if(p==='/note'){setTimeout(()=>nc.focus());notes();}if(p==='#profile')fetch('/api/omni',{method:'POST',body:'q=profile htmlbody'}).then(r=>r.text()).then(t=>{const i=t.indexOf('<!doctype'),j=t.lastIndexOf('</pre>');v_profile.srcdoc=i<0?t:t.slice(i,j>i?j:t.length)});if(p=='#model'){mq.focus();window.moves&&mt('')}if(p==='/mic'){mif.src||mdv(mdev.value);PH||(mls(),MS||msr());MR?mst():mtg()}if(p==='/'){qi.oninput();v_tasks.src='/tasks'}}
 function arcn(f,el){fetch('/api/note/archive',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({f:f})});el.parentElement.remove();}
 onpopstate=()=>show(location.hash||location.pathname);
-nf.onsubmit=e=>{e.preventDefault();var c=nc.value.trim();if(!c)return;nc.value='';nc.style.height='auto';ns.innerHTML='<span style="color:#ccc">⟳ syncing… </span>'+c;fetch('/note',{method:'POST',headers:HF,body:'c='+encodeURIComponent(c)}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{var m=t.match(/https?:\/\/\S+/);if(m)ns.innerHTML='<span style="color:#ccc">saved → </span><a href="'+m[0]+'" target=_blank style="color:#fff">'+m[0]+'</a>';else ns.textContent=t.split('\n').find(l=>l.trim().startsWith('saved'))||'saved ✓';notes()}).catch(()=>{ns.innerHTML='<span style="color:#fff">save FAILED</span>'});};
+async function notes(){
+ if(!v_note.classList.contains('on'))return
+ let t=nr.t=now(),s='Cannot reach a'
+ nl.className='';nr.style.color='#ddd';nr.textContent='Checking master…'
+ fetch('/note-list').then(r=>r.text()).then(h=>{if(nr.t==t)nl.innerHTML=h}).catch(()=>{})
+ try{s=(await(await fetch('/note-ready')).text()).trim()}catch{}
+ if(nr.t!=t)return
+ let ok=/ · [a-f\d]{10}$/.test(s)
+ if(ok){nl.className='synced';setTimeout(()=>{if(t==nr.t){nl.className='';nr.style.color='#ccc';nr.textContent='Recheck master ↻'}},60000)}
+ nr.hidden=!s;nr.style.color=ok?'#8fd':'#fc6'
+ nr.textContent=(ok?'✓ Ready · '+s.split(' ·')[0]:s)+' · '+new Date().toLocaleTimeString()+' ↻'
+}
+for(let e of ['focus','online','offline'])addEventListener(e,notes)
+async function nsave(c,o=ns){
+ if(!c||o.busy)return
+ let t=now(),b=c instanceof Blob,s='Save unconfirmed'
+ o.busy=true;o.style.color='white';o.textContent='Saving…'
+ try{
+  let r=await fetch(b?'/note-img':'/note',{method:'POST',body:b?c:'c='+encodeURIComponent(c)})
+  s=await r.text()
+  if(r.ok){let i=o==ns?nc:qi;if(b)dclr();else if(i.value.trim()==c){i.value='';i.style.height='auto'}}
+ }catch{}
+ notes();o.busy=false;o.style.color=s.startsWith('✓')?'#8fd':'#fc6';o.textContent=s+' · '+(now()-t).toFixed(1)+' ms'
+}
+nf.onsubmit=e=>{e.preventDefault();nsave(nc.value.trim())}
+function dsave(){dcv.toBlob(b=>nsave(b))}
 /* Git sketches max 1KB. Larger media goes to cloud. */
 var dcx=dcv.getContext('2d'),dlx;
 function dclr(){dcx.fillStyle='#fff';dcx.fillRect(0,0,128,64);dcx.fillStyle='#000';dsz()}dclr();
@@ -74,7 +100,6 @@ dcv.onpointerdown=e=>{e.preventDefault();dcv.setPointerCapture(e.pointerId);var 
 dcv.onpointermove=e=>{if(!e.buttons||!dlx)return;var p=dxy(e);dln(dlx[0],dlx[1],p[0],p[1]);dlx=p};
 dcv.onpointerup=()=>{dlx=0;dsz()};
 function dsz(){dcv.toBlob(b=>{dsb.textContent='save sketch · '+b.size+'B / 1KB'+(b.size>1024?' — TOO BIG':'')},'image/png')}
-function dsave(){var t0=now();ns.textContent='⟳ saving sketch…';dcv.toBlob(b=>{fetch('/note-img',{method:'POST',body:b}).then(r=>r.text()).then(t=>{var m=t.match(/https?:\/\/\S+/);ns.innerHTML=(m?'<span style="color:#ccc">saved → </span><a href="'+m[0]+'" target=_blank style="color:#fff">'+m[0]+'</a>':'✗ '+t)+' '+(now()-t0).toFixed(1)+'ms';dclr();notes()})},'image/png')}
 
 var _act='[data-go],.pg,button,a[href],[onclick]',_in='input,select,textarea';
 let ws,ct,saved
@@ -82,7 +107,9 @@ function op(e,m){ct=e.timeStamp;saved&&rcpt.firstElementChild?.remove();saved=0;
 function prepare(){if(ixbox.open)return;mdl('')
  ct=now();if(ws?.readyState<2)return ws.readyState&&ws.send('status')
  ws=new WebSocket('/chain')
+ ws.onopen=()=>location.hash=='#model'&&window.moves&&mt('')
  ws.onmessage=({data:s})=>{
+  if(s[0]=='!')return mres(s.slice(1))
   notice.innerText='';ix.readOnly=0
   if(s[0]==':'){if(location.hash!='#model')return;ix.value=s.slice(1);ixbox.showModal();return _pm(ct,'Edit')}
   if(s=='Saved'){ixbox.close();saved=1;v_model.scrollTop=0;return ws.send('status')}
@@ -92,7 +119,7 @@ function prepare(){if(ixbox.open)return;mdl('')
   let h=s.match(/@([\w-]+)\.local:/)
   if(!unlock.hidden)rcpt.insertAdjacentHTML('afterbegin',saved?`<b style="display:block;background:#7eb;color:#021;font-size:24px;padding:9px;margin:0 0 5px">✓ Saved ${h?'on '+h[1]:'locally'}</b>$ a sync status<br>`:'<b style="display:block;color:#7eb;font-size:20px">✓ Already in a sync chain</b>')
   location.hash=='#model'&&_pm(ct,'Sync')}
- ws.onclose=()=>{unlock.hidden=setup.hidden=true;ixerr.innerText=rcpt.innerText='Server unavailable'}}
+ ws.onclose=()=>{if(window.moves)mres('Disconnected.');unlock.hidden=setup.hidden=true;ixerr.innerText=rcpt.innerText='Server unavailable'}}
 addEventListener('pointerdown',e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey)return;
   let t=e.target.closest(_act);if(!t||e.target.closest(_in))return;
   if(t.matches('#v_model button')){t.onclick?.(e);t.focus();return _pm(e.timeStamp,'Sync')}
@@ -131,8 +158,8 @@ function slash(s,typed){var m=/^\/(\w+)\s*(.*)$/.exec(s.trim()),k=m&&m[1],t=(typ
   else qi.value='/'+k+' ';
   qi.oninput();return 1}
 function gsearch(){var q=qi.value.trim();if(q)window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank')}
-var DP='<div style="padding:10px 16px;color:#ccc;font-size:17px">';function sav(k,t){qi.value='';qi.style.height='auto';qo.innerHTML=DP+'⟳ '+k+'… '+t.slice(0,120).replace(/</g,'&lt;')+'</div>';
-  fetch(k=='note'?'/note':'/api/omni',{method:'POST',headers:HF,body:k=='note'?'c='+encodeURIComponent(t):'q='+encodeURIComponent('task add '+t)}).then(r=>r.text()).then(x=>{var m=x.match(/https?:\/\/[^\s<]+/);qo.innerHTML=DP+'✓ '+k+' saved'+(m?' → <a href="'+m[0]+'" target=_blank style=color:#fff>'+m[0]+'</a>':'')+'</div>';qi.focus()}).catch(()=>{qo.innerHTML='<div style="padding:10px 16px;color:#fff;font-size:16px">✗ '+k+' failed</div>'})}
+var DP='<div style="padding:10px 16px;color:#ccc;font-size:17px">';function sav(k,t){if(k=='note')return nsave(t,qo);qi.value='';qi.style.height='auto';qo.innerHTML=DP+'⟳ '+k+'… '+t.slice(0,120).replace(/</g,'&lt;')+'</div>';
+  fetch('/api/omni',{method:'POST',headers:HF,body:'q='+encodeURIComponent('task add '+t)}).then(r=>r.text()).then(x=>{var m=x.match(/https?:\/\/[^\s<]+/);qo.innerHTML=DP+'✓ '+k+' saved'+(m?' → <a href="'+m[0]+'" target=_blank style=color:#fff>'+m[0]+'</a>':'')+'</div>';qi.focus()}).catch(()=>{qo.innerHTML='<div style="padding:10px 16px;color:#fff;font-size:16px">✗ '+k+' failed</div>'})}
 function pfreq(r){try{return +(localStorage['pf'+r]||0)}catch{return 0}}
 function navpage(r,t){if(r.startsWith('native:')){try{A.native(r.slice(7))}catch{}return}try{localStorage['pf'+r]=pfreq(r)+1}catch{}if(views[r])go(r,t);else location.href=r}
 function _sg(){return qo.querySelectorAll('[data-p],[data-c],[data-a],[data-g],[data-n]')}

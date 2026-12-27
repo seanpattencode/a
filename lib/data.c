@@ -1,8 +1,6 @@
-static const char *dprompt(void) {
-    static char b[B*64]; const char*a=cfget("prompt");if(!*a)a="default";  /* SILENTLY truncates default.txt past sizeof(b) — bit THRICE: keep ~2x headroom */
-    char p[P]; snprintf(p,P,"%s/common/prompts/%s.txt",SROOT,a);
-    char *d=readf(p,NULL); b[0]=0; if(d){snprintf(b,sizeof(b),"%s ",d);free(d);} return b;
-}
+static const char *active_prompt(void){char*p=cfget("prompt");return *p?p:"default";}
+static char *dprompt(void){
+    char p[P];snprintf(p,P,"%s/common/prompts/%s.txt",PR,active_prompt());return readf(p,NULL);}
 static void esc_nl(const char *s, char *o, int sz) {
     int j = 0;
     for (int i = 0; s[i] && j < sz - 2; i++) {
@@ -147,3 +145,15 @@ static sess_t *find_sess(const char *key) {
     for (int i = 0; i < NSE; i++) if (!strcmp(SE[i].key, key)) return &SE[i];
     return NULL;
 }
+static unsigned long rev(const char*p){
+    unsigned long r=!!p;if(p)while(*p)r=(r^(unsigned char)*p++)*16777619;return r;}
+static int doclock(void){return chdir(primary)||flock(open(".git/save",O_WRONLY|O_CREAT,0600),LOCK_EX);}
+static char*doclog(const char*f){
+    static char s[64];char h[32];setenv("F",f+strlen(primary)+1,1);
+    pcmd("export GIT_LITERAL_PATHSPECS=1;git add -- \"$F\" && (git diff --quiet HEAD -- \"$F\" || git commit -qm \"$F\" -- \"$F\") && git rev-parse --short HEAD",h,32);
+    snprintf(s,sizeof s,"Saved locally · %s",*h?h:"commit failed");return s;}
+static int docedit(char*f){perf_disarm();
+    int local=!strncmp(f,primary,strlen(primary));char*b=local?readf(f,NULL):0;pid_t pid=local?fork():0;
+    if(!pid){execlp("e","e",f,(char*)0);execlp("vi","vi",f,(char*)0);_exit(1);}
+    int st;if(pid<0||waitpid(pid,&st,0)<0||st||doclock())return 1;
+    char*t=readf(f,NULL);if(t&&(!b||strcmp(b,t)))puts(doclog(f));return 0;}

@@ -2,25 +2,19 @@ static int cmd_review(int argc, char **argv) { (void)argc;(void)argv;
     (void)!system("gh pr list 2>/dev/null");
     char*v[]={"a","job",NULL};return cmd_jobs(2,v); }
 
-static void doctree(const char*base,const char*rel){
-    char dp[P];snprintf(dp,P,"%s/%s",base,rel);DIR*d=opendir(dp);if(!d)return;
-    struct dirent*e;while((e=readdir(d))){if(e->d_name[0]=='.')continue;
-        char r2[P];snprintf(r2,P,"%s%s%s",rel,*rel?"/":"",e->d_name);
-        char fp[P];snprintf(fp,P,"%s/%s",base,r2);struct stat st;
-        if(!stat(fp,&st)&&S_ISDIR(st.st_mode)){printf("%s/\n",r2);doctree(base,r2);}else puts(r2);}
+static void doctree(char*p,int off){
+    DIR*d=opendir(p);if(!d)return;int n=(int)strlen(p);struct dirent*e;
+    while((e=readdir(d)))if(*e->d_name!='.'&&snprintf(p+n,P-(size_t)n,"/%s",e->d_name)<P-n){
+        if(e->d_type==DT_DIR||(e->d_type==DT_UNKNOWN&&dexists(p))){printf("%s/\n",p+off);doctree(p,off);}
+        else puts(p+off);}
     closedir(d);}
-static int cmd_docs(int argc, char **argv) {
-    char dir[P]; snprintf(dir, P, "%s/adocs", SROOT); mkdirp(dir);
-    if (argc > 3 && !strcmp(argv[2],"mkdir")) { char f[P];snprintf(f,P,"%s/%s",dir,argv[3]);mkdirp(f);printf("+ %s/\n",argv[3]);return 0; }
-    if (argc > 2) {
-        char f[P]; snprintf(f, P, "%s/%s%s", dir, argv[2], strchr(argv[2],'.') ? "" : ".md");
-        char*sl=strrchr(f,'/');if(sl){*sl=0;mkdirp(f);*sl='/';}
-        int fd = open(f, O_CREAT|O_WRONLY|O_APPEND, 0644); if(fd>=0) close(fd);
-        execlp("e", "e", f, (char*)NULL);
-        return 0;
-    }
-    doctree(dir,"");return 0;
-}
+static int cmd_docs(int argc,char**argv){
+    char p[P];int n=snprintf(p,P,"%s/adocs",DOC);mkdirp(p);
+    if(argc==2){doctree(p,n+1);return 0;}
+    if(argc>3&&!strcmp(argv[2],"mkdir")){snprintf(p,P,"%s/adocs/%s",DOC,argv[3]);mkdirp(p);printf("+ %s/\n",argv[3]);return 0;}
+    snprintf(p,P,"%s/adocs/%s%s",DOC,argv[2],strchr(argv[2],'.')?"":".md");
+    char*b=strrchr(p,'/');*b=0;mkdirp(p);*b='/';
+    return docedit(p);}
 
 static int cmd_a_default(int c,char**v){
     init_db();load_cfg();load_sess();const char*k=cfget("default_agent");

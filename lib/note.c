@@ -11,7 +11,6 @@ static char* note_save(const char *d, const char *t) {
     if(fclose(f)){perror(fn);return NULL;}
     return fn;
 }
-static char rdir[P];
 /* task board = lib/task.py; a task/a t -> fallback_py; child stdout silenced (TUI callers print receipts) */
 static void task_py(const char*a,const char*b){char p[P];snprintf(p,P,"%s/lib/task.py",SDIR);pid_t k=fork();
     if(!k){int n=open("/dev/null",O_WRONLY);if(n>=0)dup2(n,1);execlp("python3","python3",p,a,b,(char*)0);_exit(127);}if(k>0)waitpid(k,0,0);}
@@ -19,9 +18,9 @@ static int cmd_task(int c,char**v){fallback_py("task",c,v);return 0;}
 static void ts_human(const char*,char*,size_t);
 static FILE**nfs;static int nfn;
 static void rapid_note(const char*t){char*f=note_save(rdir,t);if(!f)return;size_t n=strlen(t);
-    printf("  ✓ saved locally · syncing: %.240s\n",t);if(n>240)printf("  … %zu bytes … %s\n",n,t+n-120);fflush(NULL);
+    printf("  ✓ saved locally · %.240s\n",t);if(n>240)printf("  … %zu bytes … %s\n",n,t+n-120);fflush(NULL);
     int p[2];if(pipe(p)){perror("sync pipe");return;}pid_t k=fork();
-    if(!k){signal(SIGCHLD,SIG_DFL);close(p[0]);dup2(p[1],1);dup2(p[1],2);close(p[1]);note_url(f,"note",NULL);fflush(stdout);_exit(0);}
+    if(!k){signal(SIGCHLD,SIG_DFL);close(p[0]);dup2(p[1],1);dup2(p[1],2);close(p[1]);puts(note_url(f,"note"));fflush(stdout);_exit(0);}
     close(p[1]);if(k<0){perror("sync fork");close(p[0]);return;}
     nfs=realloc(nfs,(size_t)(nfn+1)*sizeof*nfs);nfs[nfn++]=fdopen(p[0],"r");}
 typedef struct{char p[P];char t[2048];}GN;
@@ -39,7 +38,7 @@ static int load_notes(const char *dir, const char *f) {
 }
 static int cmd_note(int argc, char **argv) {
     AB;perf_disarm();
-    char*dir=rdir;snprintf(dir,P,"%s/notes",SROOT);mkdirp(dir);
+    char*dir=rdir;mkdirp(dir);
     if(argc>2&&!strcmp(argv[2],"l")){int n=load_notes(dir,NULL);
         if(!n){puts("(none)");return 0;}
         qsort(gn,(size_t)n,sizeof(GN),gncmp);   
@@ -49,7 +48,7 @@ static int cmd_note(int argc, char **argv) {
             printf("%3d. \033[90m%-13s\033[0m %s\n",i+1,hu,gn[ix].t);}
         if(k<n)printf("    \033[90m… %d more · a n l all\033[0m\n",n-k);return 0;}
     if(argc<=2){int n=0;DIR*d=opendir(dir);if(d){struct dirent*e;while((e=readdir(d)))if(e->d_name[0]!='.'&&strstr(e->d_name,".txt"))n++;closedir(d);}
-        printf("%d notes  last synced %s\n  \033[90ml list · r review · m manage · /x search\033[0m\n",n,sync_age());
+        printf("%d notes · %s\n  \033[90ml list · r review · m manage · /x search\033[0m\n",n,label('N'));
         if(!isatty(0))return 0;
         struct winsize w={0};ioctl(1,TIOCGWINSZ,&w);int cw=w.ws_col>4?w.ws_col:60;
         for(int i=0;i<cw;i++)fputs("─",stdout);putchar('\n');        
@@ -75,7 +74,7 @@ static int cmd_note(int argc, char **argv) {
     if(!strcmp(argv[2],"m")){
         execvp("a",(char*[]){"a","c","Run 'a n l' to see all notes. Read a.c for context. Help me archive stale/done/duplicate notes in bulk. To archive: mkdir -p <dir>/.archive && mv <file> <dir>/.archive/. Large batches, only archive what I approve.",NULL});return 1;}
     if(argc>3&&!strcmp(argv[2],"-u")){char t[B*100]="";ajoin(t,sizeof t,argc,argv,3);  
-        note_url(note_save(dir,t),"note",NULL);return 0;}
+        char*f=note_save(dir,t);puts(note_url(f,"note"));return !f;}
     {char t[B*100]="";ajoin(t,sizeof t,argc,argv,2);signal(SIGCHLD,SIG_IGN);rapid_note(t);
         rapid("n> ",rapid_note);
         puts("Sync status (waiting for unfinished saves):");

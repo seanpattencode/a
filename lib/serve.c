@@ -37,25 +37,23 @@ static const char*mime(const char*p,const char*d){const char*e=strrchr(p,'.');e=
         !strcmp(e,"png")?"image/png":!strcmp(e,"svg")?"image/svg+xml":!strcmp(e,"jpg")||!strcmp(e,"jpeg")?"image/jpeg":
         !strcmp(e,"ico")?"image/x-icon":!strcmp(e,"json")?"application/json":!strcmp(e,"pdf")?"application/pdf":!strcmp(e,"epub")?"application/epub+zip":!strcmp(e,"txt")?TPC:d;}
 #define sfile(c,t,b,l,x) sresph(c,200,t,b,(int)(l),x)
-#define SYNC_HTML "<span style=color:#888>sync %s</span> <button style=\"background:#000;color:#888;border:1px solid #333;padding:0 6px;font:inherit;cursor:pointer\" onclick=nsync.click()>sync</button>"
 static int ncmp(const void*a,const void*b){const char*x=strrchr((const char*)a,'_'),*y=strrchr((const char*)b,'_');return strcmp(y?y:"",x?x:"");}
 static int notes_build(char*h,int cap){
-    char nd[P];snprintf(nd,P,"%s/git/notes",AROOT);
-    int hl=snprintf(h,(size_t)cap,SYNC_HTML,sync_age());
-    DIR*d=opendir(nd);if(!d)return hl;struct dirent*e;
-    char(*names)[64]=NULL;int nn=0,ncp=0;  /* a static[2048] dropped the newest */
+    int hl=0;h[0]=0;
+    DIR*d=opendir(rdir);if(!d)return hl;struct dirent*e;
+    char(*names)[64]=NULL;int nn=0,ncp=0;
     while((e=readdir(d))){if(e->d_name[0]=='.'||(!strstr(e->d_name,".txt")&&!strstr(e->d_name,".png")))continue;
         if(nn>=ncp){ncp=ncp?ncp*2:2048;char(*t)[64]=realloc(names,(size_t)ncp*64);if(!t)break;names=t;}
         snprintf(names[nn++],64,"%s",e->d_name);}closedir(d);
     qsort(names,(size_t)nn,64,ncmp);
     for(int i=0,shown=0;i<nn&&shown<4&&hl<cap-4096;i++){
-        char fp[P];snprintf(fp,P,"%s/%s",nd,names[i]);
+        char fp[P];snprintf(fp,P,"%s/%s",rdir,names[i]);
         const char*u=strrchr(names[i],'_');char hu[48]="";if(u){char ts[16];snprintf(ts,16,"%.15s",u+1);ts_human(ts,hu,48);}
         char ln[4096];int png=strstr(names[i],".png")!=NULL;
         if(!png){FILE*f=fopen(fp,"r");if(!f)continue;int got=0;
             while(fgets(ln,4096,f))if(!strncmp(ln,"Text: ",6)){ln[strcspn(ln,"\n")]=0;got=1;break;}
             fclose(f);if(!got)continue;}
-        hl+=snprintf(h+hl,(size_t)(cap-1-hl),"<div class=ni><button onclick=\"arcn('%s',this)\" class=nx>x</button><span style=\"color:#888;display:inline-block;width:104px\">%s</span>",names[i],hu);
+        hl+=snprintf(h+hl,(size_t)(cap-1-hl),"<div class=ni><button onclick=\"arcn('%s',this)\" class=nx>x</button><time style=\"color:#888;width:92px\">%s</time>",names[i],hu);
         if(png)hl+=snprintf(h+hl,(size_t)(cap-1-hl),"<img src=\"/notepng?n=%s\" height=64></div>",names[i]);
         else hl+=snprintf(h+hl,(size_t)(cap-1-hl),"<span style=\"flex:1\">%s</span><a href=\"/doc?f=notes/%s\" style=\"color:#888;margin-left:8px;text-decoration:none\">edit</a></div>",ln+6,names[i]);
         shown++;}free(names);return hl;
@@ -74,17 +72,18 @@ static void html_gen(void){
       if(f)pclose(f);}
     else if(!strncmp(p,"__DO__",6)){p+=6;if(opts){EMIT(shtml+first,opts)continue;}first=shlen;
       char h[64]="";gethostname(h,64);char lo[128];int ll=snprintf(lo,128,"<option value=\"\">local: %s</option>",h);EMIT(lo,ll)
-      char hbr[512]="",dir[P],paths[64][P];snprintf(dir,P,"%s/ssh",SROOT);int m=listdir(dir,paths,64);
+      char hbr[512]="",dir[P],paths[64][P];snprintf(dir,P,"%s/ssh",SH);int m=listdir(dir,paths,64);
       for(int pass=0;pass<2;pass++)for(int i=0;i<m;i++){ /* homebox → Host → Name */
         kvs_t kv=kvfile(paths[i]);const char*n=kvget(&kv,"Name"),*h0=kvget(&kv,"Host");
         if(!n||!h0)continue;int alias=!strcasecmp(n,"homebox");
         if(pass?!alias&&*hbr&&!strcmp(h0,hbr):alias){snprintf(hbr,512,"%s",pass?n:h0);break;}}
-      char gc[B];snprintf(gc,B,"grep -h '^Name:' '%s/ssh/'*.txt 2>/dev/null|sed 's/Name: //'|sort -u",SROOT);
+      char gc[B];snprintf(gc,B,"grep -h '^Name:' '%s/ssh/'*.txt 2>/dev/null|sed 's/Name: //'|sort -u",SH);
       FILE*df=popen(gc,"r");char dln[256];while(df&&fgets(dln,256,df)){dln[strcspn(dln,"\n")]=0;if(!dln[0])continue;
         char o[640];int ol=!strcasecmp(dln,"homebox")&&hbr[0]
           ?snprintf(o,640,"<option value=\"%s\">%s → %s</option>",dln,dln,hbr)
           :snprintf(o,640,"<option>%s</option>",dln);EMIT(o,ol)}if(df)pclose(df);opts=shlen-first;}
-    else if(!strncmp(p,"__NO__",6)){p+=6;static char nb[131072];int nl2=notes_build(nb,131072);EMIT(nb,nl2)}
+    else if(!strncmp(p,"__MI__",6)){p+=6;snprintf(tf,P,"%s/aext/migrate.html",HOME);char*h=readf(tf,0);
+      if(h){EMIT(h,(int)strlen(h))free(h);}}
     else if(!strncmp(p,"__MODELS__",10)){p+=10;char mc[P];snprintf(mc,P,"python3 '%s/lib/models.py'",SDIR);pcmd(mc,smdl,8192);EMIT(smdl,(int)strlen(smdl))}
     else{EMIT(p,1)p++;}
   }
@@ -130,27 +129,29 @@ static void bkfile(const char*nm,char*tf){
     if(access(tf,R_OK))snprintf(tf,P,"%s/books/%s/output/%s.txt",AROOT,nm,nm);
     if(access(tf,R_OK))snprintf(tf,P,"%s/books/%s/output/transcript.txt",AROOT,nm);
     if(access(tf,R_OK))snprintf(tf,P,"%s/books/%s/source.txt",AROOT,nm);}
+static int managed(const char*r){
+    return !strncmp(r,"adocs/",6)||!strncmp(r,"mem/",4)?'D':!strncmp(r,"common/prompts/",15)||!strncmp(r,"prompts/",8)?'P':!strncmp(r,"notes/",6)?'N':0;}
 static void docpage(int c,const char*rel,const char*body,size_t bl,const char*saved,const char*ds){
-    char*h=malloc(bl*6+2048);if(!h){sresp(c,500,TP,"oom",3);return;}
-    int hl=snprintf(h,2048,tpl("doc_edit"),rel,rel,ds,rel,saved?saved:"");
+    char*h=malloc(bl*5+4*P);if(!h){sresp(c,500,TP,"oom",3);return;}
+    int hl=snprintf(h,4*P,tpl("doc_edit"),rel,rel,ds,rev(body),*ds?"Code":label(managed(rel)),rel,saved?saved:"");
     for(size_t i=0;i<bl;i++){char k=body[i];
         if(k=='<'){memcpy(h+hl,"&lt;",4);hl+=4;}
         else if(k=='&'){memcpy(h+hl,"&amp;",5);hl+=5;}
         else h[hl++]=k;}
     memcpy(h+hl,"</textarea></form>",18);hl+=18;
     sdoc(c,h,hl);free(h);}
-static int docls(char*h,int hl,const char*rel,int off){
-    char dp[P];snprintf(dp,P,"%s/%s",SROOT,rel);struct dirent**nm;int n=scandir(dp,&nm,0,alphasort);
-    for(int i=0;i<n;i++){const char*nmi=nm[i]->d_name;
-        if(nmi[0]!='.'&&hl<(1<<18)-512){char r2[P];snprintf(r2,P,"%s/%s",rel,nmi);
-        char fp[P];snprintf(fp,P,"%s/%s",SROOT,r2);struct stat st;
-        if(!stat(fp,&st)&&S_ISDIR(st.st_mode)){if(strcmp(nmi,"archive")){
-            hl+=snprintf(h+hl,(size_t)((1<<18)-hl),"<div style=color:#777;padding:4px 16px>%s/</div>",r2+off);hl=docls(h,hl,r2,(int)strlen(r2)+1);}}
-        else if(strstr(r2,"/archive/"))hl+=snprintf(h+hl,(size_t)((1<<18)-hl),"<a href=\"/doc?f=%s\">%s</a>",r2,r2+off);
-        else hl+=snprintf(h+hl,(size_t)((1<<18)-hl),"<div style=\"display:flex\"><a style=\"flex:1\" href=\"/doc?f=%s\">%s</a><a href=\"#\" style=\"color:#555\" onclick=\"fetch('/doc-arch?f=%s').then(function(){location.reload()});return false\">arch</a></div>",r2,r2+off,r2);}
-        free(nm[i]);}
-    if(n>0)free(nm);
-    return hl;}
+static char docbuf[1<<18];static int doclen;
+#define DADD(...) doclen+=snprintf(docbuf+doclen,sizeof docbuf-(size_t)doclen,__VA_ARGS__)
+static void docls(const char*rel){
+    char p[P];snprintf(p,P,"%s/%s",DOC,rel);struct dirent**v;int n=scandir(p,&v,0,alphasort);
+    for(int i=0;i<n&&doclen<(int)sizeof docbuf-3*P;i++){
+        char*r=v[i]->d_name;if(*r=='.'||strpbrk(r,"<>\"'&"))continue;
+        char f[P];if(snprintf(f,P,"%s/%s",rel,r)>=P)continue;
+        snprintf(p,P,"%s/%s",DOC,f);
+        if(v[i]->d_type==DT_DIR||(v[i]->d_type==DT_UNKNOWN&&dexists(p))){if(strcmp(r,"archive")){DADD("<h4>%s/</h4>",r);docls(f);}}
+        else{DADD("<div><a href=\"/doc?f=%s\">%s</a>",f,r);
+            if(!strstr(f,"/archive/")){DADD("<a onclick=\"fetch('/doc-arch?f=%s').then(()=>location.reload())\">arch</a>",f);}
+            DADD("</div>");}}}
 static int f_b64(const void*,size_t,char*,size_t);
 static int ws_upgrade(int c,const char*req){
     const char*k=strstr(req,"Sec-WebSocket-Key: ");if(!k||strcspn(k+19,"\r")!=24)return 0;
@@ -309,54 +310,51 @@ static void handle(int c){
             snprintf(tf,P,"%s/tasks_in_%d.txt",TMP,(int)getpid());FILE*f=fopen(tf,"w");if(f){fputs(v,f);fclose(f);}
             if(set)snprintf(cmd,P,"python3 '%s/lib/task.py' set %d <'%s'",SDIR,n,tf);else snprintf(cmd,P,"python3 '%s/lib/task.py' web <'%s'",SDIR,tf);}
         FILE*pp=popen(cmd,"r");char out[B*2]="";size_t ol=pp?fread(out,1,sizeof out-1,pp):0;if(pp)pclose(pp);out[ol]=0;if(tf[0])unlink(tf);sresp(c,200,TPC,out,(int)ol);return;}
+    if(!strncmp(req,"GET / ",6)||!strncmp(req,"GET /note ",10)||!strncmp(req,"GET /term",9)||!strncmp(req,"GET /mic ",9)){
+        char uf[P];struct stat us;snprintf(uf,P,"%s/lib/ui_full.html",SDIR);
+        if(shlen&&!stat(uf,&us)&&us.st_mtime>=sgen_t)html_gen();
+        if(shlen)sresp(c,200,TH,shtml,shlen);else sresp(c,503,TP,"starting",8);return;}
+    roots();
     if(!strncmp(req,"GET /prompt",11)&&(req[11]==' '||req[11]=='/'||req[11]=='?')){
-        init_db();load_cfg();const char*act=cfget("prompt");if(!*act)act="default";
-        char d2[P];snprintf(d2,P,"%s/common/prompts",SROOT);
-        char tf[P],fp[P];snprintf(tf,P,"%s/a_praw_%d",TMP,(int)getpid());snprintf(fp,P,"%s/local/a_cat.txt",AROOT);
-        if(!strncmp(req+11,"/raw",4)){write_prompt_file(tf,SDIR,NULL);
-            {size_t m=0;char*k=readf(fp,&m);FILE*f=fopen(tf,"a");if(f){if(k)fwrite(k,1,m,f);fclose(f);}free(k);}
-            size_t l=0;char*b=readf(tf,&l);unlink(tf);
-            sresp(c,200,TPC,b?b:"x",(int)(b?l:1));free(b);return;}
+        init_db();load_cfg();const char*act=active_prompt();
+        char d2[P];snprintf(d2,P,"%s/common/prompts",PR);
+        if(!strncmp(req+11,"/raw",4)){char*b=write_prompt_file(NULL,NULL,NULL);
+            sresp(c,200,TPC,b?b:"",(int)(b?strlen(b):0));return;}
         if(!strncmp(req+11,"/use?",5)){char nm[128];qn(req,nm);char f[P];snprintf(f,P,"%s/%s.txt",d2,nm);
             if(bkok(nm)&&!access(f,R_OK))cfset("prompt",nm);
             redir(c,"/prompt");return;}
-        struct timespec t0,t1;clock_gettime(CLOCK_MONOTONIC,&t0);struct stat st;
+        double start=tkms();struct stat st;char fp[P];
         char cf2[P];snprintf(cf2,P,"%s/local/.ptoolsz",AROOT);long tb=0;   /* tools-list bytes, 5-min file cache: live popen cost 26ms, page stays stat-only */
         {char*v=readf(cf2,NULL);if(v){tb=atol(v);free(v);}}
-        #define TCNT "ls $(echo \"$PATH\"|tr : ' ') 2>/dev/null|sort -u|wc -c"
-        if(stat(cf2,&st)||time(0)-st.st_mtime>300){char o[32]="";
-            if(!tb){pcmd(TCNT,o,32);tb=atol(o);snprintf(o,32,"%ld",tb);writef(cf2,o);}
-            else if(!fork()){pcmd(TCNT,o,32);writef(cf2,o);_exit(0);}}
-        #undef TCNT
+        if((stat(cf2,&st)||time(0)-st.st_mtime>300)&&(!tb||!fork())){
+            char o[32];pcmd("ls $(echo \"$PATH\"|tr : ' ') 2>/dev/null|sort -u|wc -c",o,32);
+            writef(cf2,o);if(tb)_exit(0);tb=atol(o);}
         #define FSZ(...) (snprintf(fp,P,__VA_ARGS__),stat(fp,&st)?0:(long)st.st_size)
-        long pb=FSZ("%s/%s.txt",d2,act),mi=FSZ("%s/mem/index.txt",SROOT),ag=FSZ("%s/AGENTS.md",SDIR);
+        long pb=FSZ("%s/%s.txt",d2,act),mi=FSZ("%s/mem/index.txt",DOC),ag=FSZ("%s/AGENTS.md",SDIR);
         long ca=FSZ("%s/local/a_cat.txt",AROOT);char cs[24]="never";if(ca)strftime(cs,24,"%m-%d %H:%M",localtime(&st.st_mtime));
         long ht=tb+600,T=pb+ht+ag+mi+ca;   /* +600 ≈ time+freshness+a-done lines; exact composition = /prompt/raw */
         static char h[1<<17],o[1<<14],fc[1<<15];int hl=0,ol=0,fl=0;
         #define AP(b,l,...) l+=snprintf(b+l,sizeof b-(size_t)l,__VA_ARGS__)
         char paths[64][P];int n=listdir(d2,paths,64);
         for(int i=0;i<n;i++){const char*b2=bname(paths[i]),*dot=strrchr(b2,'.');int tx=dot&&!strcmp(dot,".txt");
-            char nm[128];snprintf(nm,128,"%.*s",(int)(dot?dot-b2:(long)strlen(b2)),b2);
+            char nm[256];snprintf(nm,256,"%.*s",(int)(dot-b2),b2);
             long sz=stat(paths[i],&st)?0:(long)st.st_size;int on=tx&&!strcmp(nm,act);
             if(tx)AP(o,ol,"<option%s>%s",on?" selected":"",nm);
             AP(fc,fl,"<a href=\"/doc?f=common/prompts/%s\"%s>%s <span class=g>%s</span></a>",b2,on?" class=on":"",nm,ktok(sz,1));}
-        clock_gettime(CLOCK_MONOTONIC,&t1);
-        AP(h,hl,tpl("prompt_page"),
-            (double)(t1.tv_sec-t0.tv_sec)*1e3+(double)(t1.tv_nsec-t0.tv_nsec)/1e6,pb*100/T,o,act,ktok(pb,2),ht*100/T,ktok(ht,3),ag*100/T,ktok(ag,4),mi*100/T,ktok(mi,5),ca*100/T,cs,ktok(ca,6),ktok(T,7),fc);
+        AP(h,hl,tpl("prompt_page"),label('P'),tkms()-start,pb*100/T,o,act,ktok(pb,2),ht*100/T,ktok(ht,3),ag*100/T,ktok(ag,4),mi*100/T,ktok(mi,5),ca*100/T,cs,ktok(ca,6),ktok(T,7),fc);
         #undef AP
         #undef FSZ
         sdoc(c,h,hl);return;}
-    if(!strncmp(req,"GET / ",6)||!strncmp(req,"GET /note ",10)||!strncmp(req,"GET /term",9)||!strncmp(req,"GET /mic ",9)){
-        char uf[P];struct stat us;snprintf(uf,P,"%s/lib/ui_full.html",SDIR);
-        if(shlen&&!stat(uf,&us)&&us.st_mtime>=sgen_t)html_gen();
-        if(shlen)sresp(c,200,TH,shtml,shlen);else sresp(c,503,TP,"starting",8);return;}
     if(!strncmp(req,"GET /chain ",11)&&ws_upgrade(c,req)){
         char b[65536]="status",*m;int n=6;
         do{
             if(*b!='+'&&n!=(int)strlen(b))return;
             if(!strcmp(b,"status"))chain(-1,&m);
             else if(!strcmp(b,"create")){if(!chain(1,&m)||errno==EEXIST)chain(-1,&m);}
-            else if(rmt||!(strstr(req,"\nOrigin: http://localhost:")||strstr(req,"\nOrigin: http://127.0.0.1:")))m="Edit on localhost only";
+            else if(rmt||!(strstr(req,"\nOrigin: http://localhost:")||strstr(req,"\nOrigin: http://127.0.0.1:")))m=*b=='m'?"!Open Settings on localhost":"Edit on localhost only";
+            else if(*b=='m'&&(n==1||(n==2&&strchr("DNSPdnspLGR",b[1])))){
+              setenv("A_SDIR",SDIR,1);char cmd[32];sprintf(cmd,"a migrate table %.1s",b+1);signal(SIGCHLD,SIG_DFL);
+              *b='!';m=pcmd(cmd,b+1,B)?"!Migration failed. Check backup and files.":b;roots();}
             else if(*b=='+'&&n>=73){m=b+1;chain(n-1,&m);}
             else if(!strcmp(b,"pack")){m=b;int z=chain(Pack,&m);if(z>1){ws_send(c,b,z,130);return;}}
             else if(!strcmp(b,"pull"))chain(Pull,&m);
@@ -377,25 +375,29 @@ static void handle(int c){
         size_t fl=0;char*d=readf(fp,&fl);if(!d){sresp(c,404,TP,"x",1);return;}
         sresph(c,200,js?"application/javascript":tx||cr?TPC:TH,d,(int)fl,"no-cache");free(d);return;}
     if((!strncmp(req,"GET /doc",8)&&(req[8]=='?'||req[8]==' '))||!strncmp(req,"POST /doc",9)){
-        char rel[P];const char*m="? GET /doc?f=<path under adata/git> [&d=code for the a repo]";
-        if(!docrel(req,rel)){sresp(c,400,TP,m,(int)strlen(m));return;}
-        char*dc=strstr(req,"d=code"),*eol=strstr(req,"\r\n");const char*ds=(dc&&eol&&dc<eol)?"&d=code":"";const char*base=*ds?SDIR:SROOT;
-        char fp[P];snprintf(fp,P,"%s/%s",base,rel);
-        if(*req=='G'){size_t fl=0;char*fd=readf(fp,&fl);docpage(c,rel,fd?fd:"",fl,NULL,ds);free(fd);return;}
-        if(!bb||!cl){sresp(c,400,TP,"no body",7);return;}
-        char*bd=bb+4;int blen=atoi(cl+15);
-        if(blen>250000){sresp(c,413,TP,"too big (>250KB) for editor save",32);return;}
-        int dl=!strncmp(bd,"d=",2);char*ct=bd+dl*4;blen-=dl*4;if(blen>=2&&!strncmp(ct,"b=",2)){ct+=2;blen-=2;}
-        while(blen>0&&(ct[blen-1]=='\n'||ct[blen-1]=='\r'))blen--;              /* drop the trailing CRLF the form appends */
-        int w=0;for(int i=0;i<blen;i++)if(ct[i]!='\r')ct[w++]=ct[i];
+        char rel[P],fp[P],saved[512]="",gurl[B]="",bf[]="/tmp/a-doc-XXXXXX";
+        if(!docrel(req,rel)||strpbrk(rel,"<>\"'&#?%\r\n")||*rel=='/'||*rel=='.'||strstr(rel,"/.")){sresp(c,400,TP,"bad path",8);return;}
+        char*eol=strchr(req+6,' '),*v=strstr(req,"&v="),*dc=strstr(req,"&d=code");
+        const char*ds=dc&&dc<eol?"&d=code":"",*base=*ds?SDIR:baseof(managed(rel));
+        int local=base!=SROOT&&base!=SDIR;
+        if(snprintf(fp,P,"%s/%s",base,rel)>=P){sresp(c,400,TP,"long path",9);return;}
+        if(local&&*req=='P'&&doclock()){sresp(c,500,TP,"primary unavailable",19);return;}
+        size_t fl=0;char*fd=readf(fp,&fl);
+        if(*req=='G'){docpage(c,rel,fd,fl,NULL,ds);return;}
+        if(!bb||!cl||cl>bb||atoi(cl+15)!=req+rn-bb-4||strcmp(req+rn-2,"\r\n")){sresp(c,400,TP,"incomplete",10);return;}
+        char*ct=bb+4;int dl=!strncmp(ct,"d=\r\n",4);if(dl)ct+=4;
+        if(strncmp(ct,"b=",2)){sresp(c,400,TP,"bad form",8);return;}
+        ct+=2;size_t w=0;for(char*i=ct;i<req+rn-2;i++)if(*i!='\r')ct[w++]=*i;ct[w]=0;
         if(dl)snprintf(fp,P,"%s/Downloads/%s",HOME,bname(rel));
-        {char*sl=strrchr(fp,'/');if(sl){*sl=0;mkdirp(fp);*sl='/';}}
-        char bf[64];snprintf(bf,64,"/tmp/_b%d",(int)getpid());   /* merge base = pre-save file (what the editor loaded), not stale HEAD */
-        if(!dl){size_t o=0;char*d=readf(fp,&o);FILE*b=fopen(bf,"w");if(b){if(d)(void)!fwrite(d,1,o,b);fclose(b);}free(d);}
-        FILE*wf=fopen(fp,"w");int ok=0;if(wf){fwrite(ct,1,(size_t)w,wf);ok=!ferror(wf);fclose(wf);}
-        char saved[512],gurl[B]="";
-        if(!ok)snprintf(saved,512,"✗ SAVE FAILED");
-        else if(dl)snprintf(saved,512,"✓ %s",fp);
+        else if(local&&(!v||v>eol||strtoul(v+3,0,10)!=rev(fd))){docpage(c,rel,ct,w,"Not saved. The file changed. Copy this draft and reopen.",ds);return;}
+        char*sl=strrchr(fp,'/');*sl=0;mkdirp(fp);*sl='/';
+        if(!local&&!dl){int t=mkstemp(bf);if(t<0)return;if(fd)(void)!write(t,fd,fl);close(t);}
+        char tmp[P+10];snprintf(tmp,sizeof tmp,"%s.XXXXXX",fp);int tmpfd=mkstemp(tmp);
+        if(tmpfd>=0&&fd&&!dl)(void)!fchmod(tmpfd,rfs.st_mode&0777);
+        int ok=tmpfd>=0&&write(tmpfd,ct,w)==(ssize_t)w&&!close(tmpfd)&&!rename(tmp,fp);
+        if(!ok){unlink(tmp);if(!local&&!dl)unlink(bf);docpage(c,rel,ct,w,"Save failed. Keep your draft.",ds);return;}
+        if(dl)snprintf(saved,512,"Downloaded %s",bname(rel));
+        else if(local){docpage(c,rel,ct,w,doclog(fp),ds);return;}
         else{
             char gc[B*3];snprintf(gc,B*3,"cd '%s'&&F='%s';T=/tmp/_t$$;M=/tmp/_m$$;I=/tmp/_i$$;git fetch origin -q;git show origin/main:\"$F\">$T 2>/dev/null||cp '%s' $T;"
                 "if git merge-file -p \"$F\" '%s' $T>$M;then cp $M \"$F\";GIT_INDEX_FILE=$I git read-tree origin/main;GIT_INDEX_FILE=$I git update-index --add --cacheinfo 100644,$(git hash-object -w $M),\"$F\";"
@@ -584,32 +586,32 @@ static void handle(int c){
             execlp("nautilus","nautilus",dir,(char*)0);_exit(1);}
         sresp(c,204,TP,"",0);return;}
     if(!strncmp(req,"GET /docs",9)){
-        char*h=malloc(1<<18);if(!h){sresp(c,500,TP,"oom",3);return;}
-        int hl=snprintf(h,1<<18,"%s",tpl("doc_list"));
-        char*ar=strstr(req,"arch=1"),*eol=strstr(req,"\r\n");int arch=ar&&eol&&ar<eol;
-        const char*dn[]={"mem","adocs"},*da[]={"mem/archive","adocs/archive"};const char**dirs=arch?da:dn;
-        hl+=snprintf(h+hl,(size_t)((1<<18)-hl),arch?"<a href=\"/docs\" style=color:#fff>&#9666; back to docs</a>":"<a href=\"/docs?arch=1\" style=color:#555>&#9656; archived</a>");
-        for(int k=0;k<2;k++){hl+=snprintf(h+hl,(size_t)((1<<18)-hl),"<h3>%s/</h3>",dirs[k]);
-            hl=docls(h,hl,dirs[k],(int)strlen(dirs[k])+1);}
-        sdoc(c,h,hl);free(h);return;}
+        int arch=req[9]=='?'&&!strncmp(req+10,"arch=1",6);
+        DADD(tpl("doc_list"),label('D'));
+        DADD("<a href=/docs%s>%s</a>",arch?"":"?arch=1",arch?"Back":"Archived");
+        for(int i=0;i<2&&doclen<(int)sizeof docbuf-3*P;i++){
+            const char*r=i?(arch?"adocs/archive":"adocs"):(arch?"mem/archive":"mem");
+            DADD("<h3>%s/</h3>",r);docls(r);}
+        sdoc(c,docbuf,doclen);return;}
+    #undef DADD
     if(!strncmp(req,"GET /doc-arch",13)){
-        char rel[P];if(!docrel(req,rel)){sresp(c,400,TP,"bad path",8);return;}
-        char fp[P];snprintf(fp,P,"%s/%s",SROOT,rel);
+        char rel[P];if(!docrel(req,rel)||managed(rel)!='D'||strstr(rel,"/.")){sresp(c,400,TP,"bad path",8);return;}
+        char fp[P];snprintf(fp,P,"%s/%s",DOC,rel);
         char*b=strrchr(rel,'/');if(!b){sresp(c,400,TP,"no dir",6);return;}
-        *b=0;char ad[P];snprintf(ad,P,"%s/%s/archive",SROOT,rel);mkdirp(ad);
+        *b=0;char ad[P];snprintf(ad,P,"%s/%s/archive",DOC,rel);mkdirp(ad);
         char np[P];snprintf(np,P,"%s/%s",ad,b+1);
-        if(rename(fp,np)){sresp(c,500,TP,"rename failed",13);return;}
+        if(fexists(np)||rename(fp,np)){sresp(c,500,TP,"rename failed",13);return;}
         sresp(c,200,TP,"ok",2);return;}
     if(!strncmp(req,"POST /note-img",14)){
         char*bd=bb?bb+4:0;int blen=cl?atoi(cl+15):0,avail=bd?rn-(int)(bd-req):0;if(blen>avail)blen=avail;
         if(!bd||blen<8){sresp(c,400,TP,"no png",6);return;}
         if(blen>1024){const char*e1="x sketches stay under 1KB in git - larger media goes to cloud storage";sresp(c,413,TP,e1,(int)strlen(e1));return;}
-        char nd[P];snprintf(nd,P,"%s/notes",SROOT);mkdirp(nd);
+        mkdirp(rdir);
         struct timespec tp;clock_gettime(CLOCK_REALTIME,&tp);time_t now=tp.tv_sec;char ts2[32];strftime(ts2,32,"%Y%m%dT%H%M%S",localtime(&now));
-        char fn[P];snprintf(fn,P,"%s/%08x_%s.%09ld.png",nd,(unsigned)tp.tv_nsec^(unsigned)now,ts2,tp.tv_nsec);
-        FILE*f=fopen(fn,"wb");int ok=f&&fwrite(bd,1,(size_t)blen,f)==(size_t)blen;if(f)fclose(f);
+        char fn[P];snprintf(fn,P,"%s/%08x_%s.%09ld.png",rdir,(unsigned)tp.tv_nsec^(unsigned)now,ts2,tp.tv_nsec);
+        FILE*f=fopen(fn,"wb");int ok=f&&fwrite(bd,1,(size_t)blen,f)==(size_t)blen;if(f&&fclose(f))ok=0;
         if(!ok){sresp(c,500,TP,"write failed",12);return;}
-        char m[256]="";note_url(fn,"sketch",m);sresp(c,200,TPC,m,(int)strlen(m));return;}
+        const char*m=note_url(fn,"sketch");sresp(c,200,TPC,m,(int)strlen(m));return;}
     if(!strncmp(req,"POST /api/omni",14)||!strncmp(req,"POST /note",10)){
         char*body=strstr(req,"\r\n\r\n");if(!body){sresp(c,400,TP,"bad",3);return;}
         body+=4;char*dq=strstr(body,"&d=");int dn=dq&&dq[3]>='0'?atoi(dq+3):-1;
@@ -617,9 +619,9 @@ static void handle(int c){
         int isnote=!strncmp(req,"POST /note",10);
         char*q=strstr(body,isnote?"c=":"q=");if(!q){sresp(c,400,TP,"no param",8);return;}
         char*cmd=q+2;udec(cmd,cmd,RMAX);
-        if(isnote){char nd[P];snprintf(nd,P,"%s/notes",SROOT);mkdirp(nd);char*nf=note_save(nd,cmd);
-            char m[256]="";note_url(nf,"note",m);
-            sresp(c,200,TP,m,(int)strlen(m));return;}
+        if(isnote){mkdirp(rdir);char*nf=note_save(rdir,cmd);
+            const char*m=note_url(nf,"note");
+            sresp(c,nf?200:500,TPC,m,(int)strlen(m));return;}
         int pp[2];pipe(pp);pid_t ch=fork();
         if(!ch){close(pp[0]);dup2(pp[1],1);dup2(pp[1],2);close(pp[1]);
             signal(SIGALRM,SIG_DFL);signal(SIGPIPE,SIG_DFL);signal(SIGCHLD,SIG_DFL); /* SIG_DFL: child git must waitpid */
@@ -640,7 +642,6 @@ static void handle(int c){
         char pf[P];snprintf(pf,P,"%s/prompts.log",SROOT);FILE*f=fopen(pf,"a");
         if(f){time_t t=time(NULL);char ts[32];strftime(ts,32,"%Y-%m-%d %H:%M",localtime(&t));fprintf(f,"%s\t%s\n",ts,buf);fclose(f);}
         sresp(c,200,TP,pf,(int)strlen(pf));return;}
-    if(!strncmp(req,"POST /api/sync",14)){sync_bg();sresp(c,200,TP,"ok",2);return;}
     if(!strncmp(req,"GET /fwins",10)){
         char fp[P];snprintf(fp,P,"%s/fleetwins.txt",DDIR);size_t fn=0;char*fb=readf(fp,&fn);struct stat ws;
         /* Cache-gate fleet scans: polling previously launched 175 in 11 min. */
@@ -789,24 +790,22 @@ static void handle(int c){
         else{char tf[P];snprintf(tf,P,"%s/common/music.html",SROOT);size_t tl=0;char*th=readf(tf,&tl);if(th){sdoc(c,th,(int)tl);free(th);}else sresp(c,404,TP,"x",1);return;}}
     if(!strncmp(req,"GET /fw",7)&&(req[7]==' '||req[7]=='?'||req[7]=='\r')){
         page(c,"fleetview",1);return;}
-    if(!strncmp(req,"GET /api/sync-status",20)){int fd=open("/tmp/.a_git.lock",O_RDONLY);
-        int busy=fd>=0&&flock(fd,LOCK_EX|LOCK_NB)<0;if(fd>=0){if(!busy)flock(fd,LOCK_UN);close(fd);}
-        const char*r=busy?"syncing":sync_age();sresp(c,200,TP,r,(int)strlen(r));return;}
     if(!strncmp(req,"GET /notepng",12)){char nm[128];qn(req,nm);
-        char fp[P];snprintf(fp,P,"%s/notes/%s",SROOT,nm);
+        char fp[P];snprintf(fp,P,"%s/%s",rdir,nm);
         size_t bl=0;char*b=bkok(nm)?readf(fp,&bl):0;if(!b){sresp(c,404,TP,"x",1);return;}
         sresph(c,200,"image/png",b,(int)bl,"max-age=31536000");free(b);return;}
-    if(!strncmp(req,"GET /note-list",14)){
-        int cap=524288;char*html=malloc((size_t)cap);if(!html)return;
-        int hl=notes_build(html,cap);sresp(c,200,TH,html,hl);free(html);return;}
+    if(!strncmp(req,"GET /note-ready ",16)){char m[160]="";signal(SIGCHLD,SIG_DFL);
+        if(nshare()&&pcmd("a notesync check",m,160))strcpy(m,"Master unavailable · local saves only");
+        sresp(c,200,TP,m,(int)strlen(m));return;}
+    if(!strncmp(req,"GET /note-list",14)){char h[32768];int n=notes_build(h,sizeof h);sresp(c,200,THC,h,n);return;}
     if(!strncmp(req,"POST /api/note/archive",22)){
         char*body=strstr(req,"\r\n\r\n");if(!body){sresp(c,400,TP,"bad",3);return;}
         char*k=strstr(body+4,"\"f\":\"");if(!k){sresp(c,400,TP,"no name",7);return;}
         k+=5;char name[256];int ni=0;while(k[ni]&&k[ni]!='"'&&ni<255){name[ni]=k[ni];ni++;}name[ni]=0;
         for(char*p=name;*p;p++)if(*p=='/'){sresp(c,400,TP,"bad name",8);return;}
         char src[P],dst[P],ad[P];
-        snprintf(ad,P,"%s/git/notes/.archive",AROOT);mkdir(ad,0755);
-        snprintf(src,P,"%s/git/notes/%s",AROOT,name);
+        snprintf(ad,P,"%s/.archive",rdir);mkdir(ad,0755);
+        snprintf(src,P,"%s/%s",rdir,name);
         snprintf(dst,P,"%s/%s",ad,name);rename(src,dst);
         sresp(c,200,TP,"ok",2);return;}
 #ifdef __linux__

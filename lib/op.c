@@ -10,7 +10,7 @@ static const char *OPERATOR_PROMPT =
 
 static int cmd_op(int c,char**v){(void)c;(void)v;perf_disarm();
     init_db();load_cfg();CWD(wd);
-    char ov[P],ctx[P];snprintf(ov,P,"%s/common/prompts/operator.txt",SROOT);
+    char ov[P],ctx[P];snprintf(ov,P,"%s/common/prompts/operator.txt",PR);
     snprintf(ctx,P,"%s/operator_ctx_%d.txt",TMP,(int)getpid());
     FILE*f=fopen(ctx,"w");if(f){char*s=access(ov,R_OK)==0?readf(ov,NULL):NULL;
         fputs(s?s:OPERATOR_PROMPT,f);free(s);fclose(f);}

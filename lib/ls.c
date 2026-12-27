@@ -83,7 +83,7 @@ static int cmd_jobs(int argc, char **argv) {
                 snprintf(A[na].dev,32,"%s",rp);na++;}}
             if(re)rp=re+1;else break;}free(dat);}}
     {pid_t bg=fork();if(bg==0){close(0);close(1);close(2);
-        char sdir[P];snprintf(sdir,P,"%s/ssh",SROOT);
+        char sdir[P];snprintf(sdir,P,"%s/ssh",SH);
         char hp[32][P];int nh=listdir(sdir,hp,32);
         struct{char hn[64];int fd;pid_t pid;}SP[16]={0};int nsp=0;
         for(int h=0;h<nh&&nsp<16;h++){
@@ -118,7 +118,7 @@ static int cmd_jobs(int argc, char **argv) {
         if(na)puts("");printf("SCHEDULED\n  %-10s %-6s %-8s  %s\n","Name","Sched","Dev","Cmd");for(int i=0;i<NJ;i++){
         hub_t*j=&HJ[i];char cp[128];hub_trunc(cp,128,j->p,50);
         printf("  %-10s %-6s %-8.7s%s %s\n",j->n,j->s,j->d,hub_on(j)?"✓":" ",cp);}}
-    printf("\n  a j \"prompt\"  new job    a j a  agent    a job #  attach    a job rm #\n  a hub add <name> <sched> <cmd>  schedule recurring    a hub  manage\n  e %s/common/prompts/job.txt\n",SROOT);
+    printf("\n  a j \"prompt\"  new job    a j a  agent    a job #  attach    a job rm #\n  a hub add <name> <sched> <cmd>  schedule recurring    a hub  manage\n  e %s/common/prompts/job.txt\n",PR);
     return 0;
 }
 

@@ -62,7 +62,7 @@ static int cmd_fleet(int argc, char **argv) { (void)argc; (void)argv; perf_disar
     init_db(); load_cfg();                                               
     fln = 0; char cmd[B], ln[128];
     int fdl = f_sh(DEV, FLQ); if (fdl >= 0) { fchn[fln].fd = fdl; fchn[fln].typ = 0; fchn[fln].st = 0; snprintf(fchn[fln].h, 40, "%s", DEV); fln++; }
-    snprintf(cmd, B, "grep -h '^Name:' %s/ssh/*.txt 2>/dev/null|sed 's/Name: //'|sed -E 's/-(lan|wan|usb|hot|relay)$//'|sort -fu", SROOT);
+    snprintf(cmd, B, "grep -h '^Name:' %s/ssh/*.txt 2>/dev/null|sed 's/Name: //'|sed -E 's/-(lan|wan|usb|hot|relay)$//'|sort -fu", SH);
     FILE *p = popen(cmd, "r");
     while (p && fgets(ln, 128, p) && fln < 48) { ln[strcspn(ln, "\n")] = 0;
         if (!ln[0] || !strcasecmp(ln, DEV)) continue;
