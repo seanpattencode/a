@@ -1,7 +1,8 @@
-<div id=moves><details id=backup><summary>Folder backup<small id=interval></small></summary>
+<div id=moves><details id=backup><summary>Folder backup<small id=interval></small><small>Export a-git → ~/Downloads</small></summary>
 <div><button onclick="mt('B')">Back up now</button><button onclick="mt('A')">Daily 03:00</button><button onclick="mt('O')">Off</button></div>
 <small>Primary folder → adata/backup/primary</small>
-<div id=result></div></details><details id=sync><summary>Storage<small>Docs, Prompts, Notes, SSH</small></summary><div id=stores></div></details></div>
+<button class=pg style="width:100%;font:bold 22px system-ui" onclick="mt('E')">Export a-git</button>
+<div id=result role=status></div></details><details id=sync><summary>Storage<small>Docs, Prompts, Notes, SSH</small></summary><div id=stores></div></details></div>
 <style>
 #result{color:#8fd}
 #moves table{color:inherit;font-size:14px;width:100%;text-align:left}

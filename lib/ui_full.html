@@ -22,13 +22,15 @@
 var postq=q=>fetch('/api/omni',{method:'POST',body:'q='+q}).then(r=>r.text()),checkCmd=k=>postq('reach '+k)
 chain.ontoggle=async()=>{if(!checks.srcdoc){let t=now();checks.onload=()=>_pm(t,'Checks');checks.srcdoc=isSecureContext&&(await checkCmd('ui')).split('<!--sync-->')[1]||'Open on localhost.'}}
 function mt(k,s){
+ if(k=='E'&&(!ws?.readyState||moves.t&&!moves.k))return moves.e=1
  if(moves.t||ws?.readyState!=1)return
- if(k&&!'RBAO'.includes(k)&&!confirm('GL'.includes(k)?'Verify and move Notes to '+(k=='G'?'encrypted Drive?':'Ubuntu?'):s+(k==k.toLowerCase()?' → a-git if identical? Edits may go to GitHub.':(k=='S'?' · Back up locally':' · Verify Drive backup')+' and save in local Git?')))return
- moves.t=now();result.innerText='Checking…';ws.send('m'+k)}
+ if(k&&!'RBAOE'.includes(k)&&!confirm('GL'.includes(k)?'Verify and move Notes to '+(k=='G'?'encrypted Drive?':'Ubuntu?'):s+(k==k.toLowerCase()?' → a-git if identical? Edits may go to GitHub.':(k=='S'?' · Back up locally':' · Verify Drive backup')+' and save in local Git?')))return
+ moves.k=k;moves.t=now();result.innerText=k=='E'?'Exporting…':'Checking…';ws.send('m'+k)}
 function mres(s,t=now()){
  let [a,b]=s.split('\n')
  if(b)stores.innerHTML='<table><tr><th>Data<th>Master<th>On Drive'+b
  result.innerText=(a||'Checked')+' · '+(now()-moves.t).toFixed(3)+' ms';moves.t=0
+ if(moves.e){moves.e=0;mt('E')}
  if(b&&inCfg){if(!rows.length)mr();_pm(t,'storage')}
  if(a&&ws.readyState==1){ct=now();ws.send('status')}}
 </script>
