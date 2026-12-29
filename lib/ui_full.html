@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,interactive-widget=resizes-content">
-<style>*{font-family:system-ui}iframe[id]{width:100%;border:0}#tif,#mif,#v_profile{background:#000}#tif,#mif{flex:1}[data-go]{touch-action:manipulation;cursor:pointer}.b{padding:16px 24px;font-size:24px;background:#000;color:#fff;border:2px solid #fff;border-radius:8px;cursor:pointer}.f{appearance:none;background:#000;color:#fff;border:1px solid #333;border-radius:8px}.ni{padding:6px 0;color:#aaa;border-bottom:1px solid #222;display:flex;align-items:center}.nx{background:none;border:1px solid #555;color:#888;padding:12px 20px;margin-right:10px;border-radius:4px;cursor:pointer;font-size:16px}.pg{display:block;margin:8px 0;padding:16px 26px;font-size:21px;color:#fff;background:#000;border:1px solid #fff;border-radius:12px;cursor:pointer;touch-action:manipulation}.pg:active{background:#222}.ni small{display:block;color:#8fd;font-weight:bold}.ni img{max-width:45%}#ns:first-line{font:bold 17px system-ui}#stores{content-visibility:auto;min-height:75vh}#cfg summary{font:bold 26px system-ui;padding:10px;cursor:pointer;background:#123;color:#aff;margin:12px 0}summary small{display:block;font:16px system-ui;margin-left:26px}#cfg button{padding:10px;font-size:18px}.v{position:absolute;inset:0;height:100vh;box-sizing:border-box;display:flex;flex-flow:column;visibility:hidden}.v.on{visibility:visible}.oc{display:flex;flex-flow:column;align-items:center;justify-content:center;height:46px;box-sizing:border-box;padding:2px 8px;border:1px solid #fff;border-radius:6px;min-width:0}.oc b{font-size:10px;font-weight:400;color:#fff;white-space:nowrap}.oc:has(:focus-visible){background:#fff}.oc:has(:focus-visible) *{color:#000;background:#fff}.oc select{appearance:none;background:#000;border:0;color:#fff;font-size:14px;text-align:center;min-width:0;max-width:100%;text-overflow:ellipsis;outline:none}option{font-size:16px;background:#000;color:#fff}.cr{display:flex;flex-direction:column-reverse}.ob{border:0;border-top:1px solid #fff;background:none;color:#fff;padding:12px;font:22px system-ui}.ob:focus-visible,#bmdash .pg:focus-visible,#cfg button:focus,#cfg .pick{background:#fff;color:#000;outline:0}@keyframes mp{50%{box-shadow:0 0 0 4vmin #fff4}}#mh b{color:#fff}@media(max-height:540px){#cfg .pg{padding:6px}}</style>
+<style>*{font-family:system-ui}iframe[id]{width:100%;border:0}#tif,#mif,#v_profile{background:#000}#tif,#mif{flex:1}[data-go]{touch-action:manipulation;cursor:pointer}.b{padding:16px 24px;font-size:24px;background:#000;color:#fff;border:2px solid #fff;border-radius:8px;cursor:pointer}.f{appearance:none;background:#000;color:#fff;border:1px solid #333;border-radius:8px}#v_note>*{width:95vw;overflow-wrap:anywhere}.ni{flex-wrap:wrap;padding:6px 0;color:#aaa;border-bottom:1px solid #222;display:flex;align-items:center}.nx{background:none;border:1px solid #555;color:#888;padding:12px 20px;margin-right:10px;border-radius:4px;cursor:pointer;font-size:16px}.pg{display:block;margin:8px 0;padding:16px 26px;font-size:21px;color:#fff;background:#000;border:1px solid #fff;border-radius:12px;cursor:pointer;touch-action:manipulation}.pg:active{background:#222}.ni details{width:100%}#ns,.ni details{white-space:pre-line;font-size:13px}.ni summary{cursor:pointer;padding:5px 0}.ni img{max-width:45%}#ns:first-line{font:bold 17px system-ui}#stores{content-visibility:auto;min-height:75vh}#cfg summary{font:bold 26px system-ui;padding:10px;cursor:pointer;background:#123;color:#aff;margin:12px 0}summary small{display:block;font:16px system-ui;margin-left:26px}#cfg button{padding:10px;font-size:18px}.v{position:absolute;inset:0;height:100vh;box-sizing:border-box;display:flex;flex-flow:column;visibility:hidden}.v.on{visibility:visible}.oc{display:flex;flex-flow:column;align-items:center;justify-content:center;height:46px;box-sizing:border-box;padding:2px 8px;border:1px solid #fff;border-radius:6px;min-width:0}.oc b{font-size:10px;font-weight:400;color:#fff;white-space:nowrap}.oc:has(:focus-visible){background:#fff}.oc:has(:focus-visible) *{color:#000;background:#fff}.oc select{appearance:none;background:#000;border:0;color:#fff;font-size:14px;text-align:center;min-width:0;max-width:100%;text-overflow:ellipsis;outline:none}option{font-size:16px;background:#000;color:#fff}.cr{display:flex;flex-direction:column-reverse}.ob{border:0;border-top:1px solid #fff;background:none;color:#fff;padding:12px;font:22px system-ui}.ob:focus-visible,#bmdash .pg:focus-visible,#cfg button:focus,#cfg .pick{background:#fff;color:#000;outline:0}@keyframes mp{50%{box-shadow:0 0 0 4vmin #fff4}}#mh b{color:#fff}@media(max-height:540px){#cfg .pg{padding:6px}}</style>
 <body style="margin:0;height:100vh;background:#000;overflow:hidden">
 <span id=pms style="position:fixed;top:2px;right:6px;font:12px monospace;color:#fff;background:#000a;padding:2px 6px;z-index:9998;pointer-events:none"></span>
 <div id=v_index class=v style="align-items:center;overflow-y:auto;flex-direction:column-reverse">
@@ -19,7 +19,7 @@
 <iframe id=v_profile class=v></iframe><div id=cfg class=v style="color:#fff;width:min(92vw,560px);margin:auto;overflow-wrap:anywhere">
 <h1 id=st></h1><div id=opts style=overflow:auto;flex:1>
 <details id=chain><summary>Sync chain<small>Devices & availability</small></summary><script>
-var postq=q=>fetch('/api/omni',{method:'POST',body:'q='+q}).then(r=>r.text()),checkCmd=k=>postq('reach '+k)
+var postq=(q,headers)=>fetch('/api/omni',{method:'POST',headers,body:'q='+q}).then(r=>r.text()),checkCmd=k=>postq('reach '+k)
 chain.ontoggle=async()=>{if(!checks.srcdoc){let t=now();checks.onload=()=>_pm(t,'Checks');checks.srcdoc=isSecureContext&&(await checkCmd('ui')).split('<!--sync-->')[1]||'Open on localhost.'}}
 let bn=['Index','Prompts','Notes','Docs'],bq=[]
 function bc(i='',k=''){
@@ -35,7 +35,7 @@ function br(s){
  for(let b of d.children[2].children)b.className=RegExp(b.textContent.replace(/^G/,''),'i').test(s.split('\n')[0])?'sel':''})
  _pm(t,'Backups')
  if(o){
- o.innerText=(msg.split('\n')[0]||'No copies')+' · '+(now()-t).toFixed(3)+' ms'
+ o.innerText=(msg.split('\n')[0]||'No copies')+took(t)
  if(/^\d{8}-/.test(msg)){o.innerText='Restore to Downloads (UTC)'
  for(let x of msg.split(' ')){let b=document.createElement('button');b.textContent=x.replace(/(....)(..)(..)-(..)(..)(..)\d*-/,'$1-$2-$3 $4:$5:$6 · ');b.onclick=()=>bc(i,k+' '+x);o.append(b)}}}}
 function mt(k,s){
@@ -47,7 +47,7 @@ function mt(k,s){
 function mres(s,t=now()){
  let [a,b]=s.split('\n')
  if(b)stores.innerHTML='<table><tr><th>Data<th>Master<th>a-git on Drive'+b
- result.innerText=(a||'Checked')+' · '+(now()-moves.t).toFixed(3)+' ms';moves.t=0
+ result.innerText=(a||'Checked')+took(moves.t);moves.t=0
  if(moves.e){moves.e=0;mt('E')}
  if(b&&inCfg){if(!rows.length)mr();_pm(t,'storage')}
  if(a&&ws.readyState==1){ct=now();ws.send('status')}}
@@ -66,10 +66,10 @@ __MI__
 </div><input id=mq class=pg type=search placeholder="Search settings" oninput="MI=0;mr('search')"></div>
 <div id=v_mic class=v><div style="flex:none;display:flex;flex-flow:column;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid #333;text-align:center"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center"><div id=mdot onclick="mtg()" style="cursor:pointer;width:44px;height:44px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:22px">🎤</div><div id=mss style="color:#888;font-size:16px">mic off — tap or space</div><div class=oc style="height:36px"><b>mic ▾</b><select id=msel></select></div><div class=oc style="height:36px"><b>device ▾</b><select id=mdev onchange="mdv(value)">__DO__</select></div></div><div id=mh style="color:#888;font:13px monospace">say: <b>"new agent"</b> · <b>"next agent"</b> · <b>"close agent"</b> · <b>"backspace"</b> word · <b>"clear"</b> line · <b>"enter"</b> send · <b>"stop"</b> off · <b>"device homebox"</b> switch</div><div id=mt2 style="color:#fff;font-size:22px;max-width:96vw;min-height:28px"></div></div><iframe id=mif></iframe></div>
 <div id=v_note class=v style="align-items:center;flex-flow:column-reverse">
-  <form id=nf style="display:flex;flex-flow:column;gap:10px;width:95vw">
-    <div id=dw style="display:none;flex-direction:column;gap:10px;align-items:center"><canvas id=dcv width=128 height=64 style="width:min(512px,90vw);image-rendering:pixelated;background:#fff;touch-action:none;cursor:crosshair"></canvas><div style="display:flex;gap:10px;width:100%"><button class=b type=button id=dsb onclick="dsave()" style="flex:1"></button><button class=b type=button onclick="dclr()">clear</button></div></div>
+  <form id=nf style="display:grid;gap:10px">
+    <div id=dw style="display:none;flex-flow:column;gap:10px;align-items:center"><canvas id=dcv width=128 height=64 style="width:min(512px,90vw);image-rendering:pixelated;background:#fff;touch-action:none;cursor:crosshair"></canvas><div style="display:flex;gap:10px;width:100%"><button class=b type=button id=dsb onclick="dcv.toBlob(b=>nsave(b))" style=flex:1></button><button class=b type=button onclick="dclr()">clear</button></div></div>
     <button type=button class=f id=nr onclick=notes(nr.retry) style="padding:9px;font-size:15px"></button>
-    <textarea id=nc autofocus rows=1 placeholder="Note · Enter to save" class=f style="width:100%;font-size:16px;padding:22px;box-sizing:border-box;resize:none;overflow:hidden" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();nf.requestSubmit()}"></textarea>
+    <textarea id=nc autofocus rows=1 placeholder="Note · Enter to save" class=f style="min-width:0;font-size:16px;padding:22px;resize:none;overflow:hidden" oninput=fit(this) onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();nf.requestSubmit()}"></textarea>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <button class=b type=submit style="flex:1">save</button>
       <button class=b type=button onclick="go('#sync')">Storage</button>
@@ -77,12 +77,12 @@ __MI__
       <button class=b type=button onclick="dw.style.display=dw.style.display=='none'?'flex':'none'">draw</button>
     </div>
   </form>
-  <div id=ns role=status style="width:95vw;font:13px monospace;overflow-wrap:anywhere;white-space:pre-line"></div>
-  <div id=nl style="overflow-wrap:anywhere;width:95vw;overflow-y:auto;flex:1;margin-top:10px"></div>
+  <div id=ns role=status></div>
+  <div id=nl style="overflow-y:auto;flex:1;margin-top:10px"></div>
 </div>
 <script>
 var HF={'Content-Type':'application/x-www-form-urlencoded'},views={'/':'v_index','/term':'v_term','/note':'v_note','/tasks':'v_tasks','/mic':'v_mic','#clock':'v_clock','#profile':'v_profile','#settings':'cfg'},MR=0,MS=0,PH=window.A&&A.hear;
-let now=()=>performance.now()
+let now=()=>performance.now(),took=t=>' · '+(now()-t).toFixed(3)+' ms'
 function _pm(t,l){pms.textContent=l+' DOM '+(now()-t).toFixed(3)+'ms'}
 var G=[...cfg.querySelectorAll('details')],MI=0,MC={},rows=[],inCfg,pick;function mr(l,t=now()){var v=mq.value.trim().toLowerCase(),s='',k;
  rows=[];for(let d of G){let h=[...d.querySelectorAll('summary')].find(x=>v.split(' ').every(w=>x.textContent.toLowerCase().includes(w)));d.hidden=!h;if(l=='search')d.open=1;if(h)rows.push(h)}
@@ -115,16 +115,20 @@ async function notes(retry=false){
   nl.innerHTML=h
   let a=[...nl.querySelectorAll('.nx')],k=a.map(e=>e.getAttribute('onclick').split("'")[1])
   if(f)k.push(f)
-  let [s,r,...v]=(await postq('nproof '+(retry?1:0)+' '+k.join(' '))).replace(/<[^>]*>/g,'').trim().split('\n')
+  let [s,p,u,m,r,...v]=(await postq('nproof '+(retry?1:0)+' '+k.join(' '))).replace(/<[^>]*>/g,'').trim().split('\n')
   if(t!=nr.t)return
-  let ok=/ · [a-f\d]{10}$/.test(s),color=y=>y?'#8fd':'#fc6'
+  let ok=/ · [a-f\d]{10}$/.test(s),color=y=>y?'#8fd':'#fc6',ssh=u?'SSH · ':''
+  let tag=f=>v.includes(f)?ok?'✓ '+ssh+s.split(' ·')[0]:'✓ Last sync':'Local · unconfirmed'
   nr.hidden=!r;nr.retry=!ok;nr.style.color=color(ok)
-  nr.textContent=(ok?'✓ '+s+' ↻':'Retry sync · '+s.slice(0,100))+' · '+(now()-t).toFixed(3)+' ms'
-  if(r)a.forEach((e,i)=>e.nextSibling.innerHTML+=v.includes(k[i])?'<small>✓ Confirmed</small>':'<small style=color:#fc6>Local</small>')
+  nr.textContent=(ok?'✓ '+ssh+s+' ↻':'Retry sync · '+ssh+s.slice(0,100))+took(t)
+  let to=n=>(u?'\nSSH target · '+(m.startsWith(u+':/')?m+'/'+n:u):'')+(/^a-gdrive/.test(m)?'\nDrive index · '+m:'')
+  if(r)a.forEach((e,i)=>{let n=k[i],d=document.createElement('details')
+   d.innerHTML='<summary>';d.firstChild.textContent=tag(n)+' · Paths';d.style.color=color(v.includes(n))
+   d.append('Local · '+p+'/'+n+to(n));e.parentNode.append(d)})
   if(f&&o.textContent.includes(f)){
    let y=v.includes(f)
    o.style.color=color(y);o.firstElementChild?.remove()
-   o.textContent=o.textContent.replace(/^.*/,y?'✓ Confirmed'+(ok?' · '+s:''):'Saved locally · Master unconfirmed')
+   o.textContent=tag(f)+(y&&ok?' · '+s.slice(-10):'')+'\n'+o.textContent.split('\n')[1]+to(f)
    if(!ok&&o==qo)o.prepend(Object.assign(nr.cloneNode(true),{id:'',disabled:false}))}
   if(!ok&&r&&!nr.wait){nr.wait=1;postq('sync wait '+r).catch(()=>'').then(x=>{nr.wait=0;if(x.includes('changed'))notes()})}
  }catch{nr.hidden=false;nr.textContent='Cannot reach a · Recheck ↻'}
@@ -140,17 +144,16 @@ async function nsave(c,o=ns){
   s=await r.text()
   if(r.ok){let i=o==ns?nc:qi;if(b)dclr();else if(i.value.trim()==c){i.value='';i.style.height='auto'}}
  }catch{}
- o.busy=false;o.style.color=s.startsWith('✓')?'#8fd':'#fc6';o.textContent=s+' · '+(now()-t).toFixed(3)+' ms';notes(s.startsWith('Saved locally. Master'))
+ o.busy=false;o.style.color=s[0]=='✓'?'#8fd':'#fc6';o.textContent=s+took(t);notes(s.startsWith('Saved locally. Master'))
 }
+function fit(i){i.style.height='auto';i.style.height=i.scrollHeight+'px'}
 nf.onsubmit=e=>{e.preventDefault();nsave(nc.value.trim())}
-function dsave(){dcv.toBlob(b=>nsave(b))}
-/* Git sketches max 1KB. Larger media goes to cloud. */
 var dcx=dcv.getContext('2d'),dlx;
 function dclr(){dcx.fillStyle='#fff';dcx.fillRect(0,0,128,64);dcx.fillStyle='#000';dsz()}dclr();
 function dxy(e){var r=dcv.getBoundingClientRect();return[Math.min(127,Math.max(0,(e.clientX-r.left)*128/r.width|0)),Math.min(63,Math.max(0,(e.clientY-r.top)*64/r.height|0))]}
 function dln(a,b,x,y){var dx=Math.abs(x-a),dy=Math.abs(y-b),sx=a<x?1:-1,sy=b<y?1:-1,e=dx-dy,t;for(;;){dcx.fillRect(a,b,1,1);if(a==x&&b==y)break;t=2*e;if(t>-dy){e-=dy;a+=sx}if(t<dx){e+=dx;b+=sy}}}
-dcv.onpointerdown=e=>{e.preventDefault();dcv.setPointerCapture(e.pointerId);var p=dxy(e);dln(p[0],p[1],p[0],p[1]);dlx=p};
-dcv.onpointermove=e=>{if(!e.buttons||!dlx)return;var p=dxy(e);dln(dlx[0],dlx[1],p[0],p[1]);dlx=p};
+dcv.onpointerdown=e=>{e.preventDefault();dcv.setPointerCapture(e.pointerId);dlx=dxy(e);dln(...dlx,...dlx)};
+dcv.onpointermove=e=>{if(e.buttons&&dlx)dln(...dlx,...(dlx=dxy(e)))};
 dcv.onpointerup=()=>{dlx=0;dsz()};
 function dsz(){dcv.toBlob(b=>{dsb.textContent='save sketch · '+b.size+'B / 1KB'+(b.size>1024?' — TOO BIG':'')},'image/png')}
 
@@ -214,12 +217,12 @@ function slash(s,typed){var m=/^\/(\w+)\s*(.*)$/.exec(s.trim()),k=m&&m[1],t=(typ
   qi.oninput();return 1}
 function gsearch(){var q=qi.value.trim();if(q)window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank')}
 var DP='<div style="padding:10px 16px;color:#ccc;font-size:17px">';function sav(k,t){if(k=='note')return nsave(t,qo);qi.value='';qi.style.height='auto';qo.innerHTML=DP+'⟳ '+k+'… '+t.slice(0,120).replace(/</g,'&lt;')+'</div>';
-  fetch('/api/omni',{method:'POST',headers:HF,body:'q='+encodeURIComponent('task add '+t)}).then(r=>r.text()).then(x=>{var m=x.match(/https?:\/\/[^\s<]+/);qo.innerHTML=DP+'✓ '+k+' saved'+(m?' → <a href="'+m[0]+'" target=_blank style=color:#fff>'+m[0]+'</a>':'')+'</div>';qi.focus()}).catch(()=>{qo.innerHTML='<div style="padding:10px 16px;color:#fff;font-size:16px">✗ '+k+' failed</div>'})}
+  postq(encodeURIComponent('task add '+t),HF).then(x=>{var m=x.match(/https?:\/\/[^\s<]+/);qo.innerHTML=DP+'✓ '+k+' saved'+(m?' → <a href="'+m[0]+'" target=_blank style=color:#fff>'+m[0]+'</a>':'')+'</div>';qi.focus()}).catch(()=>{qo.innerHTML='<div style="padding:10px 16px;color:#fff;font-size:16px">✗ '+k+' failed</div>'})}
 function pfreq(r){try{return +(localStorage['pf'+r]||0)}catch{return 0}}
 function navpage(r,t){if(r.startsWith('native:')){try{A.native(r.slice(7))}catch{}return}try{localStorage['pf'+r]=pfreq(r)+1}catch{}if(views[r])go(r,t);else location.href=r}
 function _sg(){return qo.querySelectorAll('[data-p],[data-c],[data-a],[data-g],[data-n]')}
 function hl(){var it=_sg(),a=document.activeElement,on=a===qi||!a.matches(':focus-visible');it.forEach((el,i)=>{var s=i===_cs&&on;el.style.background=s?'#fff':'';el.style.color=s?'#000':el.dataset.c?'#555':el.dataset.a?'#fff':el.dataset.g?'#aaa':el.dataset.n?'#999':''})}
-qi.oninput=()=>{var _t=now(),v=qi.value.toLowerCase();_cs=0;_L=0;qi.style.height='auto';qi.style.height=qi.scrollHeight+'px';
+qi.oninput=()=>{var _t=now(),v=qi.value.toLowerCase();_cs=0;_L=0;fit(qi);
   var sr=v[0]==='/'&&slrows(v);if(sr){qo.innerHTML='<div class=cr>'+sr+'</div>';hl();_pm(_t,'slash');return}
   let pg=PAGES.filter(([p,l])=>l.includes(v)||p.slice(1).includes(v)).sort(([a],[b])=>pfreq(b)-pfreq(a));
   var ph=pg.length?'<div class=cr style=margin-top:16px>'+pg.map(([p,l])=>'<div class=pg data-p="'+p+'" onclick="navpage(this.dataset.p)">'+l+'</div>').join('')+'</div>':'';
@@ -260,7 +263,7 @@ omni.onsubmit=e=>{e.preventDefault();var raw=qi.value.trim(),v=raw,sh=_sg()[_cs]
   var tok=v.split(' ')[0],isagent=false;if(sh&&sh.dataset.a||!/^\d+$/.test(v)&&!_cmds.some(c=>c[0]===tok)){isagent=true;var am=AGO[AG][2]?[amd.value,aef.value]:['',''];qh.textContent='→ '+(dev.value?dev.value+' · ':'')+AGO[AG][1]+(am[0]&&' · '+am[0])+(am[1]&&' · '+am[1])+': '+raw;qh.style.color='#fff';v=(dev.value?'ssh '+dev.value+' '+(am[0]&&'A_MODEL='+am[0]+' ')+(am[1]&&'A_EFFORT='+am[1]+' ')+'a ':'')+agv()+' '+(dev.value?'':pj.value+' ')+raw+(dev.value?' ; echo --- windows --- ; tmux lsw -t a 2>&1 | tail -8':'');}else if(dev.value)v='ssh '+dev.value+' a '+v;qh.style.color='#555';
   var dv=dev.value;if(isagent)fetch('/api/savep',{method:'POST',headers:HF,body:'q='+encodeURIComponent((dv||'local')+'\t'+agv()+'\t'+raw)});
   qo.innerHTML=DP+'⏳ '+(dv?'sending to '+dv+' via ssh':'running')+'…</div><div style="padding:0 16px;color:#555;font-size:13px">a '+v.replace(/</g,'&lt;')+'</div>';
-  fetch('/api/omni',{method:'POST',headers:HF,body:'q='+encodeURIComponent(v)+'&d='+pj.value+(isagent?'&m='+am[0]+'&e='+am[1]:'')}).then(r=>r.text()).then(h=>{qi.value='';qi.style.height='auto';
+  postq(encodeURIComponent(v)+'&d='+pj.value+(isagent?'&m='+am[0]+'&e='+am[1]:''),HF).then(h=>{qi.value='';qi.style.height='auto';
     if(h&&/not a terminal|open terminal failed/i.test(h))h+='<div style="padding:8px 16px;color:#ccc;font-size:14px">ℹ sent — the new window in the list above confirms it launched on '+(dv||'remote')+'. the “not a terminal” is just the remote’s older <b>a</b> attaching a TTY over ssh; update for a clean report: <b>a ssh '+dv+' a u</b></div>';
     else if(h&&/No route to host|Connect failed|Connection refused|exited:|timed out|Could not resolve/i.test(h))h+='<div style="padding:8px 16px;color:#999;font-size:14px">ℹ '+(dv||'host')+' is unreachable at this address — it may be offline, or this entry’s IP is stale. try its other entry (e.g. the -wan vs -lan variant), or check the device is on.</div>';
     if(isagent){var ms=(h||'').match(/(?:claude|codex|agy|grok)-[^\s(<:]+/g),wt=ms?(dv?'ssh:'+dv+':':'')+ms.pop():'';
@@ -281,7 +284,7 @@ async function msr(){MS=1;try{var d=(await fetch('/mic/s')).body.getReader(),x=n
 function mdv(v){if(v==null)return mss.textContent='no such device';mdev.value=v;try{localStorage.mdev=v}catch{}mif.src='/op'+(v&&'?w=ssh:'+v)}
 function mput(p){var w=p.toLowerCase().replace(/[^a-z ]/g,'').trim(),d=/^device (.+)/.exec(w),k={enter:'send Enter',clear:'send C-u',backspace:'send BSpace','next agent':'next','close agent':'killw','new agent':'selectw:$(a a "$(tmux display -pt "$s" "#{pane_current_path}")"|grep -o "win [0-9]*"|cut -c5-)'}[w];
  if(w=='stop')return mtg();if(d)return mdv(([...mdev.options].find(o=>o.text.toLowerCase().replace(/[^a-z]/g,'').includes(d[1].replace(/ /g,'')))||{}).value);
- fetch('/api/omni',{method:'POST',body:'q='+encodeURIComponent((mdev.value?'ssh '+mdev.value+' ':'cmd ')+'s=$(tmux display -p "#{client_session}");tmux '+(k||'send -l -- "$(echo '+btoa(unescape(encodeURIComponent(p+' ')))+'|base64 -d)"').replace(/^\w+/,'$& -t "$s"'))}).then(r=>r.text()).then(t=>mt2.textContent='→ '+p+' · '+t.replace(/<[^>]*>/g,''))}
+  postq(encodeURIComponent((mdev.value?'ssh '+mdev.value+' ':'cmd ')+'s=$(tmux display -p "#{client_session}");tmux '+(k||'send -l -- "$(echo '+btoa(unescape(encodeURIComponent(p+' ')))+'|base64 -d)"').replace(/^\w+/,'$& -t "$s"'))).then(t=>mt2.textContent='→ '+p+' · '+t.replace(/<[^>]*>/g,''))}
 function mrx(s){var t=s.slice(1).trim();if(!MR)return A.hear(false);t&&(mt2.textContent=t,s[0]=='='&&mput(t))}
 var GPV={},GPK=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'],gpk=k=>{var t=document.activeElement;if(!t||t==document.body)t=qi;t.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:1}))};
 addEventListener('gamepadconnected',()=>{(function gp(){navigator.getGamepads().forEach((p,i)=>{if(!p)return;
