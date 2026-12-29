@@ -2,15 +2,16 @@ static void do_archive(const char *p) {
     const char *s=strrchr(p,'/'); char a[P],d[P]; snprintf(a,P,"%.*s/.archive",(int)(s-p),p); mkdirp(a);
     snprintf(d,P,"%s%s",a,s); rename(p,d);
 }
-static char* note_save(const char *d, const char *t) {
+static char* note_write(const char*d,const char*t,size_t n){
     fputs("saving...\n",stderr);
     struct timespec tp; clock_gettime(CLOCK_REALTIME,&tp); time_t now=tp.tv_sec;
     static char fn[P]; char ts[32]; strftime(ts,32,"%Y%m%dT%H%M%S",localtime(&now));
-    snprintf(fn,P,"%s/%08x_%s.%09ld.txt",d,(unsigned)(tp.tv_nsec^(unsigned)now),ts,tp.tv_nsec);
-    FILE*f=fopen(fn,"w");if(!f){perror(fn);return NULL;}fprintf(f,"Text: %s\nStatus: pending\nDevice: %s\nCreated: %s\n",t,DEV,ts);
-    if(fclose(f)){perror(fn);return NULL;}
-    return fn;
-}
+    snprintf(fn,P,"%s/%08x_%s.%09ld.%s",d,(unsigned)(tp.tv_nsec^(unsigned)now),ts,tp.tv_nsec,n?"png":"txt");
+    FILE*f=fopen(fn,"wb");if(!f){perror(fn);return NULL;}
+    int bad=n?fwrite(t,1,n,f)!=n:fprintf(f,"Text: %s\nStatus: pending\nDevice: %s\nCreated: %s\n",t,DEV,ts)<0;
+    if(fclose(f)||bad){perror(fn);return NULL;}
+    return fn;}
+static char*note_save(const char*d,const char*t){return note_write(d,t,0);}
 /* task board = lib/task.py; a task/a t -> fallback_py; child stdout silenced (TUI callers print receipts) */
 static void task_py(const char*a,const char*b){char p[P];snprintf(p,P,"%s/lib/task.py",SDIR);pid_t k=fork();
     if(!k){int n=open("/dev/null",O_WRONLY);if(n>=0)dup2(n,1);execlp("python3","python3",p,a,b,(char*)0);_exit(127);}if(k>0)waitpid(k,0,0);}

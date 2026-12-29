@@ -34,6 +34,6 @@ fi
 rev=$(g rev-parse --short=10 HEAD)
 [ "$result" != Ubuntu ] || result="Ubuntu · $rev"
 z=$(g --no-optional-locks status -s)
-if [ "$z${result##* }" = "$rev" ];then echo "$result"
+if [ "$z${result##* }" = "$rev" ];then g update-ref refs/confirmed "$rev";echo "$result"
 elif [ "$op" = check ];then echo 'Master reachable · run a sync'
 else exit 1;fi

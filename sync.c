@@ -2,6 +2,7 @@
 #include <dlfcn.h>
 #ifdef __APPLE__
 #include <sys/random.h>
+#include <sys/event.h>
 #endif
 enum {Edit=2,Save,Pack,Fetch,Accept,Limit=8*B+40};
 static int store_idx(const char*p,void*d,size_t n,int fresh){
@@ -94,6 +95,29 @@ done:
   free(key);free(b);return r;}
 static int cmd_sync(int c,char**v){
   char*a=c<3?"":v[2],*x=NULL;
+  if(c==4&&!strcmp(a,"wait")){
+    if(chdir(DDIR)||chdir("notes.git/refs"))return 1;
+    alarm(300);
+#ifdef __APPLE__
+    int f=kqueue();struct kevent e;
+    EV_SET(&e,open(".",0),EVFILT_VNODE,EV_ADD|EV_CLEAR,NOTE_WRITE,0,NULL);
+    if(kevent(f,&e,1,NULL,0,NULL))return 1;
+#elif defined(__linux__)
+    int f=inotify_init();char b[B];
+    if(inotify_add_watch(f,".",IN_MOVED_TO)<0)return 1;
+#endif
+    for(;;){
+      x=readf("confirmed",0);
+      if(x&&strncmp(x,v[3],strcspn(x,"\n"))){puts("changed");return 0;}
+      free(x);
+#ifdef __APPLE__
+      if(kevent(f,NULL,0,&e,1,NULL)<1)return 1;
+#elif defined(__linux__)
+      if(read(f,b,B)<1)return 1;
+#else
+      return 1;
+#endif
+    }}
   if(c==3){
     if(!strcmp(a,"lock"))return flock(9,LOCK_EX);
     if(!strcmp(a,"--fetch")&&!isatty(1))return chain(Fetch,&x);

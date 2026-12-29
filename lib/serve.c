@@ -48,7 +48,7 @@ static int notes_build(char*h,int cap){
     qsort(names,(size_t)nn,64,ncmp);
     for(int i=0,shown=0;i<nn&&shown<4&&hl<cap-4096;i++){
 	char fp[P];snprintf(fp,P,"%s/%s",rdir,names[i]);
-	const char*u=strrchr(names[i],'_');char hu[48]="";if(u){char ts[16];snprintf(ts,16,"%.15s",u+1);ts_human(ts,hu,48);}
+	const char*u=strrchr(names[i],'_');char hu[48]="";if(u)ts_human(u+1,hu,48);
 	char ln[4096];int png=strstr(names[i],".png")!=NULL;
 	if(!png){FILE*f=fopen(fp,"r");if(!f)continue;int got=0;
 	    while(fgets(ln,4096,f))if(!strncmp(ln,"Text: ",6)){ln[strcspn(ln,"\n")]=0;got=1;break;}
@@ -610,11 +610,8 @@ static void handle(int c){
 	char*bd=bb?bb+4:0;int blen=cl?atoi(cl+15):0,avail=bd?rn-(int)(bd-req):0;if(blen>avail)blen=avail;
 	if(!bd||blen<8){sresp(c,400,TP,"no png",6);return;}
 	if(blen>1024){const char*e1="x sketches stay under 1KB in git - larger media goes to cloud storage";sresp(c,413,TP,e1,(int)strlen(e1));return;}
-	mkdirp(rdir);
-	struct timespec tp;clock_gettime(CLOCK_REALTIME,&tp);time_t now=tp.tv_sec;char ts2[32];strftime(ts2,32,"%Y%m%dT%H%M%S",localtime(&now));
-	char fn[P];snprintf(fn,P,"%s/%08x_%s.%09ld.png",rdir,(unsigned)tp.tv_nsec^(unsigned)now,ts2,tp.tv_nsec);
-	FILE*f=fopen(fn,"wb");int ok=f&&fwrite(bd,1,(size_t)blen,f)==(size_t)blen;if(f&&fclose(f))ok=0;
-	if(!ok){sresp(c,500,TP,"write failed",12);return;}
+	mkdirp(rdir);char*fn=note_write(rdir,bd,(size_t)blen);
+	if(!fn){sresp(c,500,TP,"write failed",12);return;}
 	const char*m=note_url(fn,"sketch");sresp(c,200,TPC,m,(int)strlen(m));return;}
     if(!strncmp(req,"POST /api/omni",14)||!strncmp(req,"POST /note",10)){
 	char*body=strstr(req,"\r\n\r\n");if(!body){sresp(c,400,TP,"bad",3);return;}
@@ -803,14 +800,9 @@ static void handle(int c){
 	sresp(c,200,TP,m,(int)strlen(m));return;}
     if(!strncmp(req,"GET /note-list",14)){char h[32768];int n=notes_build(h,sizeof h);sresp(c,200,THC,h,n);return;}
     if(!strncmp(req,"POST /api/note/archive",22)){
-	char*body=strstr(req,"\r\n\r\n");if(!body){sresp(c,400,TP,"bad",3);return;}
-	char*k=strstr(body+4,"\"f\":\"");if(!k){sresp(c,400,TP,"no name",7);return;}
-	k+=5;char name[256];int ni=0;while(k[ni]&&k[ni]!='"'&&ni<255){name[ni]=k[ni];ni++;}name[ni]=0;
-	for(char*p=name;*p;p++)if(*p=='/'){sresp(c,400,TP,"bad name",8);return;}
-	char src[P],dst[P],ad[P];
-	snprintf(ad,P,"%s/.archive",rdir);mkdir(ad,0755);
-	snprintf(src,P,"%s/%s",rdir,name);
-	snprintf(dst,P,"%s/%s",ad,name);rename(src,dst);
+	char nm[256],p[P],*k=bb?strstr(bb+4,"\"f\":\""):NULL;
+	if(!k||sscanf(k+5,"%255[^\"]",nm)!=1||!bkok(nm)){sresp(c,400,TP,"bad name",8);return;}
+	snprintf(p,P,"%s/%s",rdir,nm);do_archive(p);
 	sresp(c,200,TP,"ok",2);return;}
 #ifdef __linux__
     if(!strncmp(req,"GET /art?w=",11)){char d[P],*o;const char*q=strstr(req,"&s=");int n,in=inotify_init(); /* Watch before reading to avoid lost writes. */
