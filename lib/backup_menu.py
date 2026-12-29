@@ -7,7 +7,8 @@ def pick(v,t):
  sys.exit()
 def menu(status,act):
  t=now()
- i=pick([k+'\n'+status(k) for k in items],t).split()[0]
+ i=pick([k+'\n'+status(k,0) for k in items],t).split()[0]
+ print(i,status(i))
  while 1:
   t=now()
   k=pick('Local|Drive|Both|Off|Hourly|Daily|Back up now|Local copies|Drive copies'.split('|'),t).lower()

@@ -1,12 +1,13 @@
 from backup_data import *
 from subprocess import CalledProcessError
-import re,tempfile,hashlib,time
+import re,tempfile,hashlib,time,json
+from datetime import datetime,timezone
 dev=Path('local/.device').read_text().strip()
 def folder(i):return Path('backup',dev,i)
 def path(p,t):
- return ('a-gdrive2:adata/' if t=='drive' else '')+str(p)
+ return f'a-gdrive2:adata/{p}' if t=='drive' else p
 def copies(p,t):
- try:v=run(['rclone','lsf',path(p,t),'--files-only','--max-depth','1']).decode().splitlines()
+ try:v=run(['rclone','lsf',path(p,t),'--files-only']).decode().splitlines()
  except CalledProcessError as e:
   if e.returncode!=3:raise
   v=[]

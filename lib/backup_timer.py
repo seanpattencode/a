@@ -1,4 +1,5 @@
 from backup_store import *
+def target(p):return read(p/'target','local')
 def job(i):return f'backup-{dev}-{i}'
 def read(f,v=''):return f.read_text().strip() if f.exists() else v
 def rule(i):return Path('git/hub',job(i)+'.txt')

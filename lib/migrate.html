@@ -6,14 +6,13 @@
 let bn=['Index','Prompts','Notes','Docs'],bq=[]
 for(let n of bn){
  let i=n.toLowerCase(),b=(k,l)=>`<button onclick="bc('${i}','${k}')">${l}</button>`
- moves.insertAdjacentHTML('beforeend',`<details id=b${i}><summary>${n} backup</summary><div style="white-space:pre-line">Loading…</div><section>${['Local','Drive','Both','Off','Hourly','Daily'].map(x=>b(x.toLowerCase(),x=='Drive'?'GDrive':x)).join('')}</section><section>${b('now','Back up now')+b('copies local','Local copies')+b('copies drive','Drive copies')}</section><output></output></details>`)}
+ moves.insertAdjacentHTML('beforeend',`<details id=b${i}><summary>${n} backup</summary><div style=white-space:pre-line>Loading…</div><section>${['Local','Drive','Both','Off','Hourly','Daily'].map(x=>b(x.toLowerCase(),x=='Drive'?'GDrive':x)).join('')}</section><section>${b('now','Back up now')+b('copies local','Local copies')+b('copies drive','Drive copies')}</section><output></output></details>`)}
 </script><details id=sync><summary>Storage<small>Docs, Prompts, Notes, SSH</small></summary><div id=stores></div></details></div>
 <style>
-#moves section{display:grid;grid-template-columns:repeat(3,1fr)}
-#moves section button{min-width:0}
-#moves section .sel{background:#8fd;color:#001}
+#moves section{display:grid;grid:auto/repeat(3,minmax(0,1fr))}
+#moves .sel{background:#8fd;color:#001}
 
-#result{color:#8fd}
+#moves a,#result{color:#8fd}
 #moves table{color:inherit;font-size:14px;width:100%;text-align:left}
 #moves td[colspan]{border-bottom:1px solid #456;color:#bcd}
 #moves aside{display:flex;flex-wrap:wrap}

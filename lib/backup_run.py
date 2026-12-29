@@ -1,7 +1,6 @@
 from backup_copy import *
 from backup_timer import *
 import fcntl
-def target(p):return read(p/'target','local')
 def backup(i,p):
  fcntl.flock(os.open(p,0),fcntl.LOCK_EX|fcntl.LOCK_NB)
  e=p/'error'
@@ -16,6 +15,7 @@ def backup(i,p):
   e.write_text(s);raise ValueError(s)
  e.unlink()
  return 'Verified'
-def status(i):
+def status(i,links=1):
  p=folder(i)
- return f"{target(p).upper()} · {interval(i)}\n"+''.join(t.title()+' '+read(p/t,'—')+'\n' for t in ('local','drive'))+read(p/'error')
+ s=f"{target(p).upper()} · {interval(i)}\n"+''.join(t.title()+' '+read(p/t,'—')+'\n' for t in ('local','drive'))+read(p/'error')
+ return s.rstrip()+(f"\n{p.resolve()}\n"+read(p/'url',path(p,'drive')) if links else '')

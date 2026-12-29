@@ -24,13 +24,14 @@ chain.ontoggle=async()=>{if(!checks.srcdoc){let t=now();checks.onload=()=>_pm(t,
 function bc(i='',k=''){
  let o=i&&window['b'+i].lastElementChild
  if(ws?.readyState!=1)return
- if(o)if(/\d/.test(k))o.firstChild.nodeValue='Restoring…';else o.innerText='Working…'
+ if(o)o.innerText=/\d/.test(k)?'Restoring…':'Working…'
  bq.push([i,k,o,now()]);ws.send('b'+i+' '+k)}
 function br(s){
  let [i,k,o,t]=bq.shift(),[msg,...r]=s.trimEnd().split('	')
- bn.forEach((n,j)=>{let d=window['b'+n.toLowerCase()],v=r[j]||'Unavailable'
- d.children[1].innerText=v.trim()
- for(let b of d.querySelectorAll('section:first-of-type button'))b.classList.toggle('sel',v.split('\n')[0].toLowerCase().includes(b.textContent.replace('GDrive','Drive').toLowerCase()))})
+ bn.forEach((n,j)=>{let d=window['b'+n.toLowerCase()],[s,u]=(r[j]||'Unavailable').split('\nhttps://'),h=d.children[1]
+ h.textContent=s
+ if(u)h.append('\n',Object.assign(document.createElement('a'),{href:'https://'+u,target:'_blank',text:'Open Drive folder ↗'}))
+ for(let b of d.children[2].children)b.className=RegExp(b.textContent.replace(/^G/,''),'i').test(s.split('\n')[0])?'sel':''})
  _pm(t,'Backups')
  if(o){
  o.innerText=(msg.split('\n')[0]||'No copies')+' · '+(now()-t).toFixed(3)+' ms'
