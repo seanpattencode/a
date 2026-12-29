@@ -33,7 +33,7 @@ def cloud_sync(wait=False):
     def _sync():
         ok = True
         for rem in remotes:
-            r = sp.run([rc, 'copy', DATA_DIR, f'{rem}:{RCLONE_BACKUP_PATH}/backup/data', '-q', '--exclude', '*.db*', '--exclude', '*cache*', '--exclude', 'timing.jsonl', '--exclude', '.device', '--exclude', '.git/**', '--exclude', 'logs/**'], capture_output=True, text=True)
+            r = sp.run([rc, 'copy', DATA_DIR, f'{rem}:{RCLONE_BACKUP_PATH}/backup/data', '-q', *['--exclude='+p for p in 'chain.key *.db* *cache* timing.jsonl .device .git/** logs/**'.split()]], capture_output=True, text=True)
             for f in ['~/.config/gh/hosts.yml', '~/.config/rclone/rclone.conf']:
                 p = os.path.expanduser(f); os.path.exists(p) and sp.run([rc, 'copy', p, f'{rem}:{RCLONE_BACKUP_PATH}/backup/auth/', '-q'], capture_output=True)
             ok = ok and r.returncode == 0

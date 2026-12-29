@@ -55,13 +55,14 @@ static int daily(void){
   kvs_t k=kvfile(p);const char*v=kvget(&k,"Enabled");return v&&*v=='t';}
 static int pick_primary(int has,char*role){
   int on=daily();
-  const char*m[]={"Create a new sync chain","Connect to an existing chain",role,"Show decrypted index","Sync now","Back up now",on?"Backup daily 03:00 · Turn off":"Backup off · Enable daily 03:00"},
+  const char*m[]={"Create a new sync chain","Connect to an existing chain",role,"Show decrypted index","Sync now","Back up folder",on?"Folder daily 03:00 · Turn off":"Folder off · Enable daily 03:00","Item backups"},
     *w[]={"This computer","Another (create there first)"};char s[48]="";
   raw_set(&raw_orig,ISIG);
-  int q=m_pick("Sync ",m+(has?2:0),has?5:2,s,48);
+  int q=m_pick("Sync ",m+(has?2:0),has?6:2,s,48);
   if(q>0&&!strcmp(s,*m))q=m_pick("Primary accepts all edits ",w,2,s,48);
   raw_exit();
   if(q<1)return -3;
+  if(!strcmp(s,m[7])){execlp("a","a","backups","menu",NULL);exit(1);}
   if(!strcmp(s,m[5])||!strcmp(s,m[6])){execlp("a","a","backup",!strcmp(s,m[5])?NULL:on?"off":"daily",NULL);exit(1);}
   if(!strcmp(s,m[1])||!strcmp(s,w[1])){bg_exec(OPENER,"http://localhost:1111/webrtc?join");return -3;}
   return !strcmp(s,*w)?1:!strcmp(s,m[3])?0:!strcmp(s,m[4])?Pull:-1;}

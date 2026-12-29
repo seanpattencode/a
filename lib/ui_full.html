@@ -21,14 +21,30 @@
 <details id=chain><summary>Sync chain<small>Devices & availability</small></summary><script>
 var postq=q=>fetch('/api/omni',{method:'POST',body:'q='+q}).then(r=>r.text()),checkCmd=k=>postq('reach '+k)
 chain.ontoggle=async()=>{if(!checks.srcdoc){let t=now();checks.onload=()=>_pm(t,'Checks');checks.srcdoc=isSecureContext&&(await checkCmd('ui')).split('<!--sync-->')[1]||'Open on localhost.'}}
+function bc(i='',k=''){
+ let o=i&&window['b'+i].lastElementChild
+ if(ws?.readyState!=1)return
+ if(o)if(/\d/.test(k))o.firstChild.nodeValue='Restoring…';else o.innerText='Working…'
+ bq.push([i,k,o,now()]);ws.send('b'+i+' '+k)}
+function br(s){
+ let [i,k,o,t]=bq.shift(),[msg,...r]=s.trimEnd().split('	')
+ bn.forEach((n,j)=>{let d=window['b'+n.toLowerCase()],v=r[j]||'Unavailable'
+ d.children[1].innerText=v.trim()
+ for(let b of d.querySelectorAll('section:first-of-type button'))b.classList.toggle('sel',v.split('\n')[0].toLowerCase().includes(b.textContent.replace('GDrive','Drive').toLowerCase()))})
+ _pm(t,'Backups')
+ if(o){
+ o.innerText=(msg.split('\n')[0]||'No copies')+' · '+(now()-t).toFixed(3)+' ms'
+ if(/^\d{8}-/.test(msg)){o.innerText='Restore to Downloads (UTC)'
+ for(let x of msg.split(' ')){let b=document.createElement('button');b.textContent=x.replace(/(....)(..)(..)-(..)(..)(..)\d*-/,'$1-$2-$3 $4:$5:$6 · ');b.onclick=()=>bc(i,k+' '+x);o.append(b)}}}}
 function mt(k,s){
  if(k=='E'&&(!ws?.readyState||moves.t&&!moves.k))return moves.e=1
  if(moves.t||ws?.readyState!=1)return
+ if(!k)bc()
  if(k&&!'RBAOE'.includes(k)&&!confirm('GL'.includes(k)?'Verify and move Notes to '+(k=='G'?'encrypted Drive?':'Ubuntu?'):s+(k==k.toLowerCase()?' → a-git if identical? Edits may go to GitHub.':(k=='S'?' · Back up locally':' · Verify Drive backup')+' and save in local Git?')))return
  moves.k=k;moves.t=now();result.innerText=k=='E'?'Exporting…':'Checking…';ws.send('m'+k)}
 function mres(s,t=now()){
  let [a,b]=s.split('\n')
- if(b)stores.innerHTML='<table><tr><th>Data<th>Master<th>On Drive'+b
+ if(b)stores.innerHTML='<table><tr><th>Data<th>Master<th>a-git on Drive'+b
  result.innerText=(a||'Checked')+' · '+(now()-moves.t).toFixed(3)+' ms';moves.t=0
  if(moves.e){moves.e=0;mt('E')}
  if(b&&inCfg){if(!rows.length)mr();_pm(t,'storage')}
@@ -131,6 +147,7 @@ function prepare(){if(ixbox.open)return;mdl('')
  ws=new WebSocket('/chain')
  ws.onopen=()=>inCfg&&mt('')
  ws.onmessage=({data:s})=>{
+  if(s[0]=='b')return br(s.slice(1))
   if(s[0]=='!')return mres(s.slice(1))
   notice.innerText='';ix.readOnly=0
   if(s[0]==':'){if(!chain.open||!inCfg)return;ix.value=s.slice(1);ixbox.showModal();return _pm(ct,'Edit')}
@@ -142,7 +159,7 @@ function prepare(){if(ixbox.open)return;mdl('')
   let h=s.match(/@([\w-]+)\.local:/)
   ack.innerText=unlock.hidden?'':'✓ '+(saved?'Saved '+(h?'on '+h[1]:'locally')+'\n$ a sync status':'Already in a sync chain')
   inCfg&&_pm(ct,'Sync')}
- ws.onclose=()=>{mres('Disconnected.');ack.innerText="";unlock.hidden=setup.hidden=true;ixerr.innerText=rcpt.innerText='Server unavailable'}}
+ ws.onclose=()=>{bq=[];mres('Disconnected.');ack.innerText="";unlock.hidden=setup.hidden=true;ixerr.innerText=rcpt.innerText='Server unavailable'}}
 addEventListener('pointerdown',e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey)return;
   let t=e.target.closest(_act);if(!t||e.target.closest(_in))return;
   if(t.matches('#cfg button')){t.onclick?.(e);t.focus();return _pm(e.timeStamp,'Sync')}
