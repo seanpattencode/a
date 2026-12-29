@@ -5,9 +5,9 @@ static int cmd_settings(int argc,char**argv) {
     init_db();load_cfg();load_sess();
     if(argc>3){cfset(argv[2],argv[3]);printf("✓ %s=%s\n",argv[2],argv[3]);return 0;}
     if(argc>2&&!strcmp(argv[2],"agent")){
-        const char*da=cfget("default_agent");if(!da[0])da="c";
-        for(int i=0;i<NSE;i++)printf("%s %-4s %s\n",!strcmp(SE[i].key,da)?"*":" ",SE[i].key,SE[i].name);
-        puts("\nSwitch default: a settings default_agent g");return 0;}
+	const char*da=cfget("default_agent");if(!da[0])da="c";
+	for(int i=0;i<NSE;i++)printf("%s %-4s %s\n",!strcmp(SE[i].key,da)?"*":" ",SE[i].key,SE[i].name);
+	puts("\nSwitch default: a settings default_agent g");return 0;}
     cfg_show();
     puts("\n  Switch agent: a settings default_agent g\n  List agents:  a settings agent\n  Set any:      a settings <key> <value>");
     return 0;
@@ -24,11 +24,11 @@ static int cmd_uninstall(int argc, char **argv) { (void)argc;(void)argv;
     if (!fgets(buf, 16, stdin) || (buf[0] != 'y' && buf[0] != 'Y')) return 0;
     char c[B];
     snprintf(c,B,
-        "rm -f '%s/.local/bin/a' '%s/.local/bin/e' '%s/.local/bin/h';"
-        "command -v systemctl >/dev/null&&{ systemctl --user disable --now $(systemctl --user list-unit-files --no-legend 'a-*' 2>/dev/null|awk '{print $1}') 2>/dev/null;rm -f '%s/.config/systemd/user'/a-*.service '%s/.config/systemd/user'/a-*.timer;systemctl --user daemon-reload 2>/dev/null;};"
-        "for p in '%s/Library/LaunchAgents'/a-*.plist;do [ -f \"$p\" ]&&{ launchctl unload \"$p\" 2>/dev/null;rm -f \"$p\"; };done;"
-        "for RC in '%s/.bashrc' '%s/.zshrc';do [ -f \"$RC\" ]&&{ sed -i.bak '/^_ADD=/d;/^a() {/,/^}/d;/^aio() /d;/^ai() /d;/aios/d;/a-tmux-env-fix/,+1d' \"$RC\";rm -f \"$RC.bak\"; };done",
-        HOME,HOME,HOME,HOME,HOME,HOME,HOME,HOME);
+	"rm -f '%s/.local/bin/a' '%s/.local/bin/e' '%s/.local/bin/h';"
+	"command -v systemctl >/dev/null&&{ systemctl --user disable --now $(systemctl --user list-unit-files --no-legend 'a-*' 2>/dev/null|awk '{print $1}') 2>/dev/null;rm -f '%s/.config/systemd/user'/a-*.service '%s/.config/systemd/user'/a-*.timer;systemctl --user daemon-reload 2>/dev/null;};"
+	"for p in '%s/Library/LaunchAgents'/a-*.plist;do [ -f \"$p\" ]&&{ launchctl unload \"$p\" 2>/dev/null;rm -f \"$p\"; };done;"
+	"for RC in '%s/.bashrc' '%s/.zshrc';do [ -f \"$RC\" ]&&{ sed -i.bak '/^_ADD=/d;/^a() {/,/^}/d;/^aio() /d;/^ai() /d;/aios/d;/a-tmux-env-fix/,+1d' \"$RC\";rm -f \"$RC.bak\"; };done",
+	HOME,HOME,HOME,HOME,HOME,HOME,HOME,HOME);
     (void)!system(c);
     printf("✓ uninstalled — kept: %s + ~/e (rm -rf them to purge), ~/.local/bin PATH line, /etc/hosts a.local\n", SDIR);
     fflush(stdout); _exit(0);
@@ -46,16 +46,16 @@ static int cmd_e(int c,char**v){(void)c;(void)v;AB;
 static int cmd_config(int argc, char **argv) {
     init_db(); load_cfg();
     if (argc < 3) {
-        cfg_show();
-        puts("\n  Prompts: claude_prompt codex_prompt agy_prompt\n  Set: a config <key> <value>  |  a config <key> off");
-        return 0;
+	cfg_show();
+	puts("\n  Prompts: claude_prompt codex_prompt agy_prompt\n  Set: a config <key> <value>  |  a config <key> off");
+	return 0;
     }
     const char *key = argv[2];
     if (argc > 3) {
-        char val[B]=""; ajoin(val,B,argc,argv,3);
-        if (!strcmp(val,"off")||!strcmp(val,"none")||!strcmp(val,"\"\"")||!strcmp(val,"''")) val[0]=0;
-        cfset(key, val); tm_ensure_conf();
-        printf("✓ %s=%s\n", key, val[0] ? val : "(cleared)");
+	char val[B]=""; ajoin(val,B,argc,argv,3);
+	if (!strcmp(val,"off")||!strcmp(val,"none")||!strcmp(val,"\"\"")||!strcmp(val,"''")) val[0]=0;
+	cfset(key, val); tm_ensure_conf();
+	printf("✓ %s=%s\n", key, val[0] ? val : "(cleared)");
     } else printf("%s: %s\n", key, cfget(key));
     return 0;
 }
@@ -70,16 +70,16 @@ static void prompt_preview(const char*path){
     fputs(q,stdout);if(n&&d[n-1]!='\n')putchar('\n');free(d);}
 static int prompt_tui(const char*d){char p[64][P];int n=listdir(d,p,64);if(n<1){puts("no prompts");return 0;}int s=0;raw_enter();
     for(int c;;){struct winsize w={0,0,0,0};ioctl(1,TIOCGWINSZ,&w);
-        printf("\033[H\033[2J  %s\033[K\n\n",label('P'));
-        for(int i=0;i<n;i++)printf("  %s %s\033[K\n",i==s?">":" ",bname(p[i]));
-        printf("\033[%d;1H  j/k  o view  u all  e edit  q quit\033[K",w.ws_row>6?w.ws_row:24);fflush(stdout);
-        if((c=raw_key())=='q'||c==27||c==3||c<0)break;
-        else if(c=='j')s=(s+1)%n; else if(c=='k')s=(s-1+n)%n;
-        else{raw_exit();char x[P+16];
-            if(c=='u')(void)!system("a prompt show 2>/dev/null|less -R");
-            else if(c=='e')return docedit(p[s]);
-            else{snprintf(x,sizeof x,"less -- '%s'",p[s]);(void)!system(x);}
-            raw_enter();}}
+	printf("\033[H\033[2J  %s\033[K\n\n",label('P'));
+	for(int i=0;i<n;i++)printf("  %s %s\033[K\n",i==s?">":" ",bname(p[i]));
+	printf("\033[%d;1H  j/k  o view  u all  e edit  q quit\033[K",w.ws_row>6?w.ws_row:24);fflush(stdout);
+	if((c=raw_key())=='q'||c==27||c==3||c<0)break;
+	else if(c=='j')s=(s+1)%n; else if(c=='k')s=(s-1+n)%n;
+	else{raw_exit();char x[P+16];
+	    if(c=='u')(void)!system("a prompt show 2>/dev/null|less -R");
+	    else if(c=='e')return docedit(p[s]);
+	    else{snprintf(x,sizeof x,"less -- '%s'",p[s]);(void)!system(x);}
+	    raw_enter();}}
     raw_exit();printf("\033[H\033[2J");return 0;}
 static char* note_save(const char*,const char*);   /* note.c, later in a.c's include order */
 static int cmd_prompt(int argc, char **argv) {
@@ -89,25 +89,25 @@ static int cmd_prompt(int argc, char **argv) {
     if(argc==2&&isatty(1)){perf_disarm();return prompt_tui(d);}  /* tty = TUI; piped = plain list */
     const char*sub=argc>2?argv[2]:"";
     if(!strcmp(sub,"c")||!strcmp(sub,"cand")){perf_disarm();
-        char cd[P];snprintf(cd,P,"%s/prompts",PR);mkdirp(cd);
-        if(argc>3){char t[B]="";ajoin(t,B,argc,argv,3);
-            char*f=note_save(cd,t);if(!f)return 1;puts(PR!=SROOT&&!doclock()?doclog(f):"candidate saved");return 0;}
-        char pp[256][P];int n=listdir(cd,pp,256);printf("%d prompt candidates  (add: a prompt c <text>)\n",n);
-        for(int i=0;i<n;i++){char*ck=readf(pp[i],NULL);if(!ck)continue;
-            if(!strncmp(ck,"Text: ",6)){char*nl=strchr(ck,'\n');if(nl)*nl=0;printf("  %s\n",ck+6);}free(ck);}
-        return 0;}
+	char cd[P];snprintf(cd,P,"%s/prompts",PR);mkdirp(cd);
+	if(argc>3){char t[B]="";ajoin(t,B,argc,argv,3);
+	    char*f=note_save(cd,t);if(!f)return 1;puts(PR!=SROOT&&!doclock()?doclog(f):"candidate saved");return 0;}
+	char pp[256][P];int n=listdir(cd,pp,256);printf("%d prompt candidates  (add: a prompt c <text>)\n",n);
+	for(int i=0;i<n;i++){char*ck=readf(pp[i],NULL);if(!ck)continue;
+	    if(!strncmp(ck,"Text: ",6)){char*nl=strchr(ck,'\n');if(nl)*nl=0;printf("  %s\n",ck+6);}free(ck);}
+	return 0;}
     if(!strcmp(sub,"show")) {
-        perf_disarm();CWD(wd);char*c=write_prompt_file(NULL,wd,argc>3?argv[3]:NULL);if(!c)return 1;
-        fputs(c,stdout);fprintf(stderr,"\n— unified prompt · %zu tok · %s/%s.txt\n",strlen(c)/4,d,act);free(c);return 0;}
+	perf_disarm();CWD(wd);char*c=write_prompt_file(NULL,wd,argc>3?argv[3]:NULL);if(!c)return 1;
+	fputs(c,stdout);fprintf(stderr,"\n— unified prompt · %zu tok · %s/%s.txt\n",strlen(c)/4,d,act);free(c);return 0;}
     if(!*sub||!strcmp(sub,"list")||!strcmp(sub,"ls")){perf_disarm();
-        char paths[64][P];int n=listdir(d,paths,64);
-        printf("%s · %s\n* active prompt\n",label('P'),d);
-        for(int i=0;i<n;i++){char nm[64];const char*b=bname(paths[i]),*dot=strrchr(b,'.');snprintf(nm,64,"%.*s",(int)(dot?dot-b:(long)strlen(b)),b);
-            struct stat st;long sz=!stat(paths[i],&st)?(long)st.st_size:0;
-            printf(" %s %-12s %ld tok\n",!strcmp(nm,act)?"\033[32m*\033[0m":" ",nm,sz/4);}
-        printf("\nload: a prompt <name>   edit: a prompt edit [name]   show: a prompt show\ncandidates: a prompt c [text]\n");return 0;}
+	char paths[64][P];int n=listdir(d,paths,64);
+	printf("%s · %s\n* active prompt\n",label('P'),d);
+	for(int i=0;i<n;i++){char nm[64];const char*b=bname(paths[i]),*dot=strrchr(b,'.');snprintf(nm,64,"%.*s",(int)(dot?dot-b:(long)strlen(b)),b);
+	    struct stat st;long sz=!stat(paths[i],&st)?(long)st.st_size:0;
+	    printf(" %s %-12s %ld tok\n",!strcmp(nm,act)?"\033[32m*\033[0m":" ",nm,sz/4);}
+	printf("\nload: a prompt <name>   edit: a prompt edit [name]   show: a prompt show\ncandidates: a prompt c [text]\n");return 0;}
     if(!strcmp(sub,"edit")){const char*nm=argc>3?argv[3]:act;char f[P];snprintf(f,P,"%s/%s.txt",d,nm);
-        return docedit(f);}
+	return docedit(f);}
     char f[P];snprintf(f,P,"%s/%s.txt",d,sub);
     if(!fexists(f)){printf("x no prompt '%s' — see: a prompt list\n",sub);return 1;}
     cfset("prompt",sub);
@@ -121,13 +121,13 @@ static int cmd_add(int argc, char **argv) {
     for (int i = 2; i < argc && na < 16; i++) args[na++] = argv[i];
     if (!na) { args[na++] = "."; }
     if (na >= 2 && !dexists(args[0])) {
-        char *name=args[0], cmd[B]="";
-        for(int i=1,l=0;i<na;i++) l+=snprintf(cmd+l,(size_t)(B-l),"%s%s",i>1?" ":"",args[i]);
-        char d[P]; snprintf(d,P,"%s/workspace/cmds",SROOT); mkdirp(d);
-        char f[P]; snprintf(f,P,"%s/%s.txt",d,name);
-        char data[B]; snprintf(data,B,"Name: %s\nCommand: %s\n",name,cmd);
-        writef(f,data);
-        printf("✓ Added: %s\n",name); list_all(1,0); return 0;
+	char *name=args[0], cmd[B]="";
+	for(int i=1,l=0;i<na;i++) l+=snprintf(cmd+l,(size_t)(B-l),"%s%s",i>1?" ":"",args[i]);
+	char d[P]; snprintf(d,P,"%s/workspace/cmds",SROOT); mkdirp(d);
+	char f[P]; snprintf(f,P,"%s/%s.txt",d,name);
+	char data[B]; snprintf(data,B,"Name: %s\nCommand: %s\n",name,cmd);
+	writef(f,data);
+	printf("✓ Added: %s\n",name); list_all(1,0); return 0;
     }
     char path[P], *a = args[0];
     if (!strcmp(a,".")) { if(!getcwd(path,P)) strcpy(path,"."); }
@@ -159,18 +159,18 @@ static int cmd_remove(int argc, char **argv) {
     if (argc < 3) { puts("Usage: a remove <#|name>"); list_all(0, 0); return 0; }
     const char *sel = argv[2];
     if (sel[0] >= '0' && sel[0] <= '9') {
-        int idx = atoi(sel);
-        if (idx < NPJ) {
-            char f[P]; snprintf(f, P, "%s/workspace/projects/%s.txt", SROOT, PJ[idx].name);
-            unlink(f);
-            printf("✓ Removed: %s%s%s\n", PJ[idx].name, PJ[idx].repo[0]?" · ":"", PJ[idx].repo); list_all(1, 0); return 0;
-        }
-        int ai = idx - NPJ;
-        if (ai >= 0 && ai < NAP) {
-            char f[P]; snprintf(f, P, "%s/workspace/cmds/%s.txt", SROOT, AP[ai].name);
-            unlink(f);
-            printf("✓ Removed: %s\n", AP[ai].name); list_all(1, 0); return 0;
-        }
+	int idx = atoi(sel);
+	if (idx < NPJ) {
+	    char f[P]; snprintf(f, P, "%s/workspace/projects/%s.txt", SROOT, PJ[idx].name);
+	    unlink(f);
+	    printf("✓ Removed: %s%s%s\n", PJ[idx].name, PJ[idx].repo[0]?" · ":"", PJ[idx].repo); list_all(1, 0); return 0;
+	}
+	int ai = idx - NPJ;
+	if (ai >= 0 && ai < NAP) {
+	    char f[P]; snprintf(f, P, "%s/workspace/cmds/%s.txt", SROOT, AP[ai].name);
+	    unlink(f);
+	    printf("✓ Removed: %s\n", AP[ai].name); list_all(1, 0); return 0;
+	}
     }
     printf("x Not found: %s\n", sel); list_all(0, 0); return 1;
 }
@@ -184,10 +184,10 @@ static int cmd_move(int argc, char **argv) {
     if (fr<to) for(int i=fr;i<to;i++) PJ[i]=PJ[i+1]; else for(int i=fr;i>to;i--) PJ[i]=PJ[i-1];
     PJ[to] = tmp;
     for(int i=0;i<NPJ;i++){char*d=readf(PJ[i].file,NULL);if(!d)continue;
-        char out[B]="";int ol=0;for(char*p=d;*p;){char*nl=strchr(p,'\n');
-            if(!nl){if(strncmp(p,"Order:",6))ol+=snprintf(out+ol,(size_t)(B-ol),"%s\n",p);break;}
-            if(strncmp(p,"Order:",6))ol+=snprintf(out+ol,(size_t)(B-ol),"%.*s\n",(int)(nl-p),p);p=nl+1;}
-        free(d);(void)snprintf(out+ol,(size_t)(B-ol),"Order: %d\n",i);writef(PJ[i].file,out);}
+	char out[B]="";int ol=0;for(char*p=d;*p;){char*nl=strchr(p,'\n');
+	    if(!nl){if(strncmp(p,"Order:",6))ol+=snprintf(out+ol,(size_t)(B-ol),"%s\n",p);break;}
+	    if(strncmp(p,"Order:",6))ol+=snprintf(out+ol,(size_t)(B-ol),"%.*s\n",(int)(nl-p),p);p=nl+1;}
+	free(d);(void)snprintf(out+ol,(size_t)(B-ol),"Order: %d\n",i);writef(PJ[i].file,out);}
     {char cf[P];snprintf(cf,P,"%s/i_cache.txt",DDIR);unlink(cf);} /* stale launcher cache → next `a i` rebuilds */
     printf("✓ %d -> %d\n",fr,to); return 0;
 }

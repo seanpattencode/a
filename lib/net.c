@@ -3,13 +3,13 @@ static int bg_locked(const char*lk,const char*lg,const char*cmd){
     int lf=open(lk,O_CREAT|O_WRONLY,0644);
     if(lf>=0&&flock(lf,LOCK_EX|LOCK_NB)){close(lf);return -1;}
     if(!fork()){setsid();int d=open(lg,O_WRONLY|O_CREAT|O_APPEND,0644),n=open("/dev/null",O_RDONLY);dup2(n,0);dup2(d,1);dup2(d,2);
-        execl("/bin/sh","sh","-c",cmd,(char*)0);_exit(127);}
+	execl("/bin/sh","sh","-c",cmd,(char*)0);_exit(127);}
     if(lf>=0)close(lf);return 0;}
 static void bg_backup_jsonl(void) {
     char c[B]; snprintf(c, B, "D=%s/backup/%s;mkdir -p $D&&"
-        "find ~/.claude/projects -name \"*.jsonl\" 2>/dev/null|while read f;do [ \"$f\" -nt \"$D/$(basename \"$f\")\" ]&&cp \"$f\" $D/ 2>/dev/null;done;"  /* -nt: growing sessions re-stage (cp -n froze first-sync prefix; cp -u absent on mac) */
-        "r=$(rclone listremotes 2>/dev/null|grep \"^a-gdrive2:\"|head -1|tr -d \":\");"
-        "[ -n \"$r\" ]&&rclone copy $D \"$r:adata/backup/%s/\" --include \"*.jsonl\" --include \"*.log\" -q", AROOT, DEV, DEV);
+	"find ~/.claude/projects -name \"*.jsonl\" 2>/dev/null|while read f;do [ \"$f\" -nt \"$D/$(basename \"$f\")\" ]&&cp \"$f\" $D/ 2>/dev/null;done;"  /* -nt: growing sessions re-stage (cp -n froze first-sync prefix; cp -u absent on mac) */
+	"r=$(rclone listremotes 2>/dev/null|grep \"^a-gdrive2:\"|head -1|tr -d \":\");"
+	"[ -n \"$r\" ]&&rclone copy $D \"$r:adata/backup/%s/\" --include \"*.jsonl\" --include \"*.log\" -q", AROOT, DEV, DEV);
     bg_locked("/tmp/.a_bk.lock","/dev/null",c);
 }
 
@@ -24,8 +24,8 @@ static int cmd_log(int argc, char **argv) {
     char adir[P]; snprintf(adir, P, "%s/local/activity", AROOT);
 
     if (sub && !strcmp(sub, "all")) { perf_disarm();
-        char c[B]; snprintf(c, B, "find '%s' -maxdepth 2 -name '*.txt' -exec cat {} + 2>/dev/null", adir);
-        (void)!system(c); return 0; }
+	char c[B]; snprintf(c, B, "find '%s' -maxdepth 2 -name '*.txt' -exec cat {} + 2>/dev/null", adir);
+	(void)!system(c); return 0; }
 
     /* Default: recent activity — find spans month shards + any legacy flat files; path sort = chrono */
     char c[B];
@@ -36,10 +36,10 @@ static int cmd_log(int argc, char **argv) {
     int o=snprintf(c,B,"cat");
     for(int i=0;i<nf;i++)o+=snprintf(c+o,(size_t)(B-o)," '%s'",fn[i]);
     snprintf(c+o,(size_t)(B-o),"|grep \"^[0-9][0-9]/\"|sort|tail -30|awk '/^[0-9][0-9]\\//{split($2,t,\":\");h=int(t[1]);m=t[2];ap=\"AM\";"
-        "if(h>=12){ap=\"PM\";if(h>12)h-=12}if(h==0)h=12;"
-        "c=\"\";for(i=4;i<NF;i++){if(i>4)c=c\" \";c=c$i}"
-        "if(length(c)>40)c=substr(c,1,18)\"...\"substr(c,length(c)-14);"
-        "n=split($NF,p,\"/\");d=p[n];printf \"%%5s %%2d:%%s%%s  %%-12s %%-40s %%s\\n\",$1,h,m,ap,$3,c,d}'");
+	"if(h>=12){ap=\"PM\";if(h>12)h-=12}if(h==0)h=12;"
+	"c=\"\";for(i=4;i<NF;i++){if(i>4)c=c\" \";c=c$i}"
+	"if(length(c)>40)c=substr(c,1,18)\"...\"substr(c,length(c)-14);"
+	"n=split($NF,p,\"/\");d=p[n];printf \"%%5s %%2d:%%s%%s  %%-12s %%-40s %%s\\n\",$1,h,m,ap,$3,c,d}'");
     if(nf)(void)!system(c);for(int i=0;i<nf;i++)free(fn[i]);}
 
     /* Status footer — pure C, no shell-outs */
@@ -54,16 +54,16 @@ static int cmd_log(int argc, char **argv) {
     mkdirp(LOGDIR);
     int nlogs; time_t llm_new; DCOUNT(LOGDIR,".log",nlogs,llm_new);
     int nbak=0; time_t bak_new=0; { char bd[P]; snprintf(bd,P,"%s/backup",AROOT);
-        DIR*d=opendir(bd); struct dirent*e; if(d){while((e=readdir(d))){if(e->d_name[0]=='.')continue;
-        char sd[P]; snprintf(sd,P,"%s/%s",bd,e->d_name); struct stat ss; if(!stat(sd,&ss)&&S_ISDIR(ss.st_mode)){
-        nbak++; int _n; time_t _t; DCOUNT(sd,".jsonl",_n,_t); (void)_n; if(_t>bak_new)bak_new=_t;}}closedir(d);} }
+	DIR*d=opendir(bd); struct dirent*e; if(d){while((e=readdir(d))){if(e->d_name[0]=='.')continue;
+	char sd[P]; snprintf(sd,P,"%s/%s",bd,e->d_name); struct stat ss; if(!stat(sd,&ss)&&S_ISDIR(ss.st_mode)){
+	nbak++; int _n; time_t _t; DCOUNT(sd,".jsonl",_n,_t); (void)_n; if(_t>bak_new)bak_new=_t;}}closedir(d);} }
     time_t now=time(NULL); char ago[32];
     /* gdrive folder ID: try local, then git-synced from any device */
     char gdid[64]=""; { char gp[P];
-        snprintf(gp,P,"%s/backup/%s/.gdrive_id",AROOT,DEV);
-        FILE *gf=fopen(gp,"r");
-        if(!gf){snprintf(gp,P,"%s/git/gdrive.id",AROOT);gf=fopen(gp,"r");}
-        if(gf){if(fgets(gdid,64,gf))gdid[strcspn(gdid,"\n")]=0;fclose(gf);} }
+	snprintf(gp,P,"%s/backup/%s/.gdrive_id",AROOT,DEV);
+	FILE *gf=fopen(gp,"r");
+	if(!gf){snprintf(gp,P,"%s/git/gdrive.id",AROOT);gf=fopen(gp,"r");}
+	if(gf){if(fgets(gdid,64,gf))gdid[strcspn(gdid,"\n")]=0;fclose(gf);} }
     char bpath[P]; snprintf(bpath,P,"adata/backup/%s/",DEV);
     char gdu[256]=""; if(gdid[0])snprintf(gdu,256,"https://drive.google.com/drive/folders/%s",gdid);
     #define ROW(t,n,l,p,u) { int a=t?(int)(now-t):-1; if(a>=0)AGO(ago,32,a);else snprintf(ago,32,"never"); \
@@ -82,34 +82,34 @@ static int cmd_login(int argc, char **argv) {
     const char*sub=argc>2?argv[2]:NULL;
     char cc[P],hf[P];snprintf(cc,P,"%s/claude.json",ld);snprintf(hf,P,"%s/.claude/.credentials.json",HOME);
     if(sub&&!strcmp(sub,"save")){char tk[256];pcmd("gh auth token 2>/dev/null",tk,256);tk[strcspn(tk,"\n")]=0;
-        if(*tk){char fp[P],buf[B];snprintf(fp,P,"%s/gh_%s.txt",ld,DEV);
-            snprintf(buf,B,"Token: %s\nDevice: %s\n",tk,DEV);writef(fp,buf);puts("+ gh");}
-        if(fexists(hf)){char cp[B];snprintf(cp,B,"cp '%s' '%s'",hf,cc);(void)!system(cp);puts("+ claude");}
-        return 0;}
+	if(*tk){char fp[P],buf[B];snprintf(fp,P,"%s/gh_%s.txt",ld,DEV);
+	    snprintf(buf,B,"Token: %s\nDevice: %s\n",tk,DEV);writef(fp,buf);puts("+ gh");}
+	if(fexists(hf)){char cp[B];snprintf(cp,B,"cp '%s' '%s'",hf,cc);(void)!system(cp);puts("+ claude");}
+	return 0;}
     if(sub&&!strcmp(sub,"apply")){char fp[P*2],tk[256]="";
-        DIR*d=opendir(ld);struct dirent*e;if(d){while((e=readdir(d))){if(!strncmp(e->d_name,"gh_",3)){
-            snprintf(fp,P,"%s/%s",ld,e->d_name);kvs_t kv=kvfile(fp);const char*t=kvget(&kv,"Token");
-            if(t&&*t){snprintf(tk,256,"%s",t);break;}}}closedir(d);}
-        if(*tk){snprintf(fp,P*2,"echo '%s'|gh auth login --with-token 2>&1",tk);(void)!system(fp);
-            (void)!system("gh auth setup-git 2>/dev/null");puts("+ gh");}
-        if(fexists(cc)){char cmd[B];snprintf(cmd,B,"mkdir -p '%s/.claude'&&cp '%s' '%s'&&chmod 600 '%s'",HOME,cc,hf,hf);(void)!system(cmd);puts("+ claude");}
-        return 0;}
+	DIR*d=opendir(ld);struct dirent*e;if(d){while((e=readdir(d))){if(!strncmp(e->d_name,"gh_",3)){
+	    snprintf(fp,P,"%s/%s",ld,e->d_name);kvs_t kv=kvfile(fp);const char*t=kvget(&kv,"Token");
+	    if(t&&*t){snprintf(tk,256,"%s",t);break;}}}closedir(d);}
+	if(*tk){snprintf(fp,P*2,"echo '%s'|gh auth login --with-token 2>&1",tk);(void)!system(fp);
+	    (void)!system("gh auth setup-git 2>/dev/null");puts("+ gh");}
+	if(fexists(cc)){char cmd[B];snprintf(cmd,B,"mkdir -p '%s/.claude'&&cp '%s' '%s'&&chmod 600 '%s'",HOME,cc,hf,hf);(void)!system(cmd);puts("+ claude");}
+	return 0;}
     if(sub&&!strcmp(sub,"show")){char ak[P],c[B];snprintf(ak,P,"%s/api_keys.env",ld);
-        if(fexists(ak)){printf("\n\033[1;36m━━━ %s ━━━\033[0m\n",ak);snprintf(c,B,"cat '%s'",ak);(void)!system(c);}
-        if(fexists(cc)){printf("\n\033[1;36m━━━ %s ━━━\033[0m\n",cc);snprintf(c,B,"jq . '%s' 2>/dev/null||cat '%s';echo",cc,cc);(void)!system(c);}
-        return 0;}
+	if(fexists(ak)){printf("\n\033[1;36m━━━ %s ━━━\033[0m\n",ak);snprintf(c,B,"cat '%s'",ak);(void)!system(c);}
+	if(fexists(cc)){printf("\n\033[1;36m━━━ %s ━━━\033[0m\n",cc);snprintf(c,B,"jq . '%s' 2>/dev/null||cat '%s';echo",cc,cc);(void)!system(c);}
+	return 0;}
     puts("a login save|apply|show");return 0;}
 
 static int cmd_update(int argc, char **argv) { AB;
     const char *sub = argc > 2 ? argv[2] : NULL;
     if (sub && (!strcmp(sub,"help")||!strcmp(sub,"-h"))) {
-        puts("a update - Update a from git + refresh caches\n  a update        Pull latest\n  a update shell  Refresh shell config\n  a update cache  Refresh caches");
-        return 0;
+	puts("a update - Update a from git + refresh caches\n  a update        Pull latest\n  a update shell  Refresh shell config\n  a update cache  Refresh caches");
+	return 0;
     }
     if (sub && (!strcmp(sub,"bash")||!strcmp(sub,"zsh")||!strcmp(sub,"shell")||!strcmp(sub,"cache"))) {
-        init_db(); load_cfg(); list_all(1, 1);
-        gen_icache(); tm_ensure_conf();
-        puts("✓ Cache"); return 0;
+	init_db(); load_cfg(); list_all(1, 1);
+	gen_icache(); tm_ensure_conf();
+	puts("✓ Cache"); return 0;
     }
     {char g[P];snprintf(g,P,"%s/.git",SDIR);if(access(g,F_OK)!=0){puts("x Not in git repo");init_db();load_cfg();list_all(1,1);gen_icache();return 0;}}
     char c[B],oh[64]={0},nh[64]={0};
@@ -124,20 +124,20 @@ static int cmd_update(int argc, char **argv) { AB;
     init_db();load_cfg();
     puts("✓ Updated (bg)");
     {if(!bg()){
-        snprintf(c,B,"sh '%s/a.c'",SDIR);(void)!system(c);
-        if(dc){snprintf(c,B,"bash '%s/a.c' shell 2>&-;bash '%s/a.c' node 2>&-",SDIR,SDIR);(void)!system(c);
-            if(!access("/data/data/com.termux",F_OK)){char td[P];snprintf(td,P,"%s/.tmp",HOME);mkdirp(td);
-                snprintf(c,B,"tmux set-environment -g CLAUDE_CODE_TMPDIR '%s' 2>/dev/null",td);(void)!system(c);}}
-        snprintf(c,B,"'%s/a' update cache",DDIR);(void)!system(c);
-        ensure_adata();
-        {char ld[P];snprintf(ld,P,"%s/git/login",AROOT);mkdirp(ld);
-         char t[64];pcmd("rclone listremotes 2>/dev/null|grep a-gdrive|head -1",t,64);
-         if(t[0]&&t[0]!='\n'){struct timespec ts;clock_gettime(CLOCK_REALTIME,&ts);struct tm*tm=localtime(&ts.tv_sec);char tf[32];strftime(tf,32,"%Y%m%dT%H%M%S",tm);
-          snprintf(c,B,"cp ~/.config/rclone/rclone.conf '%s/rclone_%s.%09ld.conf'",ld,tf,ts.tv_nsec);(void)!system(c);
-         }else{char ps[16][P];int np=listdir(ld,ps,16);char*lp=NULL;
-          for(int i=np-1;i>=0;i--)if(strstr(ps[i],"rclone_")&&strstr(ps[i],".conf")){lp=ps[i];break;}
-          if(lp){snprintf(c,B,"mkdir -p ~/.config/rclone&&cp '%s' ~/.config/rclone/rclone.conf",lp);(void)!system(c);}}}
-        bg_backup_jsonl();_exit(0);}}
+	snprintf(c,B,"sh '%s/a.c'",SDIR);(void)!system(c);
+	if(dc){snprintf(c,B,"bash '%s/a.c' shell 2>&-;bash '%s/a.c' node 2>&-",SDIR,SDIR);(void)!system(c);
+	    if(!access("/data/data/com.termux",F_OK)){char td[P];snprintf(td,P,"%s/.tmp",HOME);mkdirp(td);
+		snprintf(c,B,"tmux set-environment -g CLAUDE_CODE_TMPDIR '%s' 2>/dev/null",td);(void)!system(c);}}
+	snprintf(c,B,"'%s/a' update cache",DDIR);(void)!system(c);
+	ensure_adata();
+	{char ld[P];snprintf(ld,P,"%s/git/login",AROOT);mkdirp(ld);
+	 char t[64];pcmd("rclone listremotes 2>/dev/null|grep a-gdrive|head -1",t,64);
+	 if(t[0]&&t[0]!='\n'){struct timespec ts;clock_gettime(CLOCK_REALTIME,&ts);struct tm*tm=localtime(&ts.tv_sec);char tf[32];strftime(tf,32,"%Y%m%dT%H%M%S",tm);
+	  snprintf(c,B,"cp ~/.config/rclone/rclone.conf '%s/rclone_%s.%09ld.conf'",ld,tf,ts.tv_nsec);(void)!system(c);
+	 }else{char ps[16][P];int np=listdir(ld,ps,16);char*lp=NULL;
+	  for(int i=np-1;i>=0;i--)if(strstr(ps[i],"rclone_")&&strstr(ps[i],".conf")){lp=ps[i];break;}
+	  if(lp){snprintf(c,B,"mkdir -p ~/.config/rclone&&cp '%s' ~/.config/rclone/rclone.conf",lp);(void)!system(c);}}}
+	bg_backup_jsonl();_exit(0);}}
     if(sub&&!strcmp(sub,"all")){puts("\n--- Broadcasting to SSH hosts ---");snprintf(c,B,"'%s/a' ssh all 'a update'",DDIR);(void)!system(c);}
     return 0;
 }

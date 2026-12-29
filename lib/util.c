@@ -23,8 +23,8 @@ static char *readf(const char *p, size_t *len) {
     static char w[P];char e[P];size_t dl=strlen(DDIR);ssize_t k;long long z,t;DWORD r;HANDLE h;
     if(!*w){k=readlink("/proc/self/exe",e,P-1);*w=1;if(k>(ssize_t)dl&&!strncmp(e,DDIR,dl)&&e[dl]=='/'&&!memchr(e+dl+1,'/',(size_t)k-dl-1)&&GetModuleFileNameA(0,w,P))*strrchr(w,'\\')=0;}
     if(*w>1&&!strncmp(p,DDIR,dl)&&p[dl]=='/'){char*b=0;snprintf(e,P,"%s\\%s",w,p+dl+1);
-        if((h=CreateFileA(e,1u<<31,7,0,3,0,0))!=(HANDLE)-1){if(GetFileSizeEx(h,(void*)&z)&&GetFileTime(h,0,0,(void*)&t)&&(b=malloc((size_t)z+1))&&ReadFile(h,b,(DWORD)z,&r,0)){b[r]=0;if(len)*len=r;rfs.st_mtime=(time_t)(t/10000000-11644473600LL);}else free(b),b=0;
-            CloseHandle(h);if(b)return b;}}
+	if((h=CreateFileA(e,1u<<31,7,0,3,0,0))!=(HANDLE)-1){if(GetFileSizeEx(h,(void*)&z)&&GetFileTime(h,0,0,(void*)&t)&&(b=malloc((size_t)z+1))&&ReadFile(h,b,(DWORD)z,&r,0)){b[r]=0;if(len)*len=r;rfs.st_mtime=(time_t)(t/10000000-11644473600LL);}else free(b),b=0;
+	    CloseHandle(h);if(b)return b;}}
 #endif
     int fd = open(p, O_RDONLY); if (fd < 0) return NULL;
     if (fstat(fd, &rfs) < 0) { close(fd); return NULL; }
@@ -55,7 +55,7 @@ static int pcmd(const char *cmd, char *out, int sz) {
     if (out) out[0] = 0;
     FILE *f = popen(cmd, "r"); if (!f) return -1;
     if (out) { int n = 0; char b[B];
-        while (fgets(b, B, f) && n + (int)strlen(b) < sz - 1) n += sprintf(out + n, "%s", b);
+	while (fgets(b, B, f) && n + (int)strlen(b) < sz - 1) n += sprintf(out + n, "%s", b);
     } else { char b[B]; while (fgets(b, B, f)) ; }
     return pclose(f);
 }
@@ -80,23 +80,23 @@ static void rapid(const char *prompt, void (*fn)(const char*)) {
     int quit=0;unsigned char c;
     while(!quit){fputs(prompt,stdout);fflush(stdout);size_t n=0;
         for(;;){if(read(0,&c,1)!=1||c==3){quit=1;break;}                  
-            if(c=='\n'||c=='\r')break;
+	    if(c=='\n'||c=='\r')break;
             if(c==127||c==8){if(n){n--;(void)!write(1,"\b \b",3);}continue;} 
-            if(c==27){struct pollfd p={0,POLLIN,0};
-                if(poll(&p,1,40)<=0){quit=1;break;}
+	    if(c==27){struct pollfd p={0,POLLIN,0};
+		if(poll(&p,1,40)<=0){quit=1;break;}
                 char s[8];int sl=0;(void)!read(0,&c,1);                   
-                while(read(0,&c,1)==1){if(sl<7)s[sl++]=(char)c;if(c>=64&&c<127)break;}s[sl]=0;
-                if(!strcmp(s,"200~")){
-                    while(read(0,&c,1)==1){
+		while(read(0,&c,1)==1){if(sl<7)s[sl++]=(char)c;if(c>=64&&c<127)break;}s[sl]=0;
+		if(!strcmp(s,"200~")){
+		    while(read(0,&c,1)==1){
                         if(c==27){(void)!read(0,&c,1);while(read(0,&c,1)==1&&!(c>=64&&c<127)){}break;} 
-                        RFIT;b[n++]=(char)c;}
-                    {size_t ts=n>60?n-60:0;while(ts<n&&(b[ts]&0xC0)==0x80)ts++;char tl[64];size_t j=0;
-                     for(size_t k=ts;k<n;k++)tl[j++]=(char)(b[k]=='\n'||b[k]=='\t'?' ':b[k]);tl[j]=0;
-                     if(ts)printf("\033[2m%zuc…\033[0m",n);fputs(tl,stdout);}
-                    break;}
-                continue;}
-            RFIT;b[n++]=(char)c;(void)!write(1,&c,1);}
-        (void)!write(1,"\n",1);b[n]=0;if(quit||!n)break;fn(b);}
+			RFIT;b[n++]=(char)c;}
+		    {size_t ts=n>60?n-60:0;while(ts<n&&(b[ts]&0xC0)==0x80)ts++;char tl[64];size_t j=0;
+		     for(size_t k=ts;k<n;k++)tl[j++]=(char)(b[k]=='\n'||b[k]=='\t'?' ':b[k]);tl[j]=0;
+		     if(ts)printf("\033[2m%zuc…\033[0m",n);fputs(tl,stdout);}
+		    break;}
+		continue;}
+	    RFIT;b[n++]=(char)c;(void)!write(1,&c,1);}
+	(void)!write(1,"\n",1);b[n]=0;if(quit||!n)break;fn(b);}
     (void)!write(1,"\x1b[?2004l\n",9);tcsetattr(0,TCSAFLUSH,&o);
     #undef RFIT
 }
@@ -123,9 +123,9 @@ static int to_clip(const char*d){const char*c=clip_cmd();if(!c)return 1;
 /* kill gate: every attempt logs ancestry to tmuxdeaths.log; headless refused without 'now', tty passes */
 static int tmux_kill_gate(const char*cmd,int ok){
     char b[B];snprintf(b,B,"{ printf '%%s a %s tty=%%s ok=%d by: ' \"$(date '+%%F %%T')\" \"$([ -t 0 ]&&echo 1||echo 0)\";"
-        "ps -o args= -p %d 2>/dev/null|head -c100|tr '\\n' ' ';printf ' <- ';"
-        "ps -o args= -p $(ps -o ppid= -p %d 2>/dev/null) 2>/dev/null|head -c100;echo;} >>\"$HOME/a/adata/local/tmuxdeaths.log\" 2>/dev/null",
-        cmd,ok,(int)getppid(),(int)getppid());
+	"ps -o args= -p %d 2>/dev/null|head -c100|tr '\\n' ' ';printf ' <- ';"
+	"ps -o args= -p $(ps -o ppid= -p %d 2>/dev/null) 2>/dev/null|head -c100;echo;} >>\"$HOME/a/adata/local/tmuxdeaths.log\" 2>/dev/null",
+	cmd,ok,(int)getppid(),(int)getppid());
     (void)!system(b);
     if(!ok)printf("x refused: headless tmux-server kill takes down every agent on this box\n  intended? append now: a %s now\n",cmd);
     return ok;}

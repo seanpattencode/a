@@ -8,7 +8,7 @@ static int tok_rule(const char *cwd, char *v, int vsz, const char *only) {
     snprintf(c,B,"cd '%s'&&git rev-parse --verify -q origin/main >/dev/null 2>&1&&echo y",cwd);
     pcmd(c,o,64);
     if(o[0]!='y'){ br="origin/master";
-        snprintf(c,B,"cd '%s'&&git rev-parse --verify -q origin/master >/dev/null 2>&1&&echo y",cwd);
+	snprintf(c,B,"cd '%s'&&git rev-parse --verify -q origin/master >/dev/null 2>&1&&echo y",cwd);
         pcmd(c,o,64); if(o[0]!='y') return 0; }   
     char paths[256]="a.c lib"; long modcap=50000;   /* .tokrule overrides: paths= module= */
     snprintf(c,B,"cd '%s'&&cat \"$(git rev-parse --show-toplevel)/.tokrule\" 2>/dev/null",cwd);
@@ -19,29 +19,29 @@ static int tok_rule(const char *cwd, char *v, int vsz, const char *only) {
       char *tc=strstr(tr,"total="),*rp=strstr(tr,"ramp=");   /* total= repo cap; ramp=<start> <target> <from> <to> lowers an equal % per day (twin: i tokcap) */
       double ff=0,fk=1;char *fb=strstr(tr,"fable=");if(fb&&sscanf(fb+6,"%lf %lf",&ff,&fk)<2)fb=0;   /* fable=<fixed> <k>: cap in served Fable tokens = fixed + k*b/4 */
       if(tc){ long totcap=atol(tc+6),rs,rt; int y0,m0,d0,y1,m1,d1;
-        if(rp&&sscanf(rp+5,"%ld %ld %d-%d-%d %d-%d-%d",&rs,&rt,&y0,&m0,&d0,&y1,&m1,&d1)==8){
-          struct tm ta={0},tb={0}; ta.tm_year=y0-1900;ta.tm_mon=m0-1;ta.tm_mday=d0;ta.tm_isdst=-1;tb.tm_year=y1-1900;tb.tm_mon=m1-1;tb.tm_mday=d1;tb.tm_isdst=-1;
-          long dn=(long)(difftime(mktime(&tb),mktime(&ta))/86400),de=(long)(difftime(time(0),mktime(&ta))/86400); double f=dn>0?(de<0?0:de>dn?1:(double)de/dn):1;
-          snprintf(c,B,"awk -v s=%ld -v t=%ld -v f=%.6f 'BEGIN{printf \"%%d\",s*(t/s)^f+.5}'",rs,rt,f); pcmd(c,o,64); if(atol(o)>0) totcap=atol(o); }
-        snprintf(c,B,"cd \"$(cd '%s'&&git rev-parse --show-toplevel)\"&&git ls-files -z|xargs -0 cat 2>/dev/null|wc -c",cwd);
-        pcmd(c,o,64); long tt=atol(o)/4;if(fb)tt=(long)(ff+fk*(double)tt);
-        if(totcap&&tt>totcap&&vl<vsz-1){vl+=snprintf(v+vl,(size_t)(vsz-vl),"  TOTAL  repo %ld %s > cap %ld (.tokrule total=/ramp=)\n",tt,fb?"fable-tok":"tok",totcap);n++;} } }
+	if(rp&&sscanf(rp+5,"%ld %ld %d-%d-%d %d-%d-%d",&rs,&rt,&y0,&m0,&d0,&y1,&m1,&d1)==8){
+	  struct tm ta={0},tb={0}; ta.tm_year=y0-1900;ta.tm_mon=m0-1;ta.tm_mday=d0;ta.tm_isdst=-1;tb.tm_year=y1-1900;tb.tm_mon=m1-1;tb.tm_mday=d1;tb.tm_isdst=-1;
+	  long dn=(long)(difftime(mktime(&tb),mktime(&ta))/86400),de=(long)(difftime(time(0),mktime(&ta))/86400); double f=dn>0?(de<0?0:de>dn?1:(double)de/dn):1;
+	  snprintf(c,B,"awk -v s=%ld -v t=%ld -v f=%.6f 'BEGIN{printf \"%%d\",s*(t/s)^f+.5}'",rs,rt,f); pcmd(c,o,64); if(atol(o)>0) totcap=atol(o); }
+	snprintf(c,B,"cd \"$(cd '%s'&&git rev-parse --show-toplevel)\"&&git ls-files -z|xargs -0 cat 2>/dev/null|wc -c",cwd);
+	pcmd(c,o,64); long tt=atol(o)/4;if(fb)tt=(long)(ff+fk*(double)tt);
+	if(totcap&&tt>totcap&&vl<vsz-1){vl+=snprintf(v+vl,(size_t)(vsz-vl),"  TOTAL  repo %ld %s > cap %ld (.tokrule total=/ramp=)\n",tt,fb?"fable-tok":"tok",totcap);n++;} } }
     char list[B*4];
     snprintf(c,B,"cd '%s'&&{ git diff --name-only %s -- %s 2>/dev/null;git ls-files --others --exclude-standard -- %s 2>/dev/null; }|sort -u",cwd,br,paths,paths);
     pcmd(c,list,(int)sizeof(list));
     for(char *p=list;*p;){
-        char *e=strchr(p,'\n'); if(e)*e=0;
-        if(*p){
-            snprintf(c,B,"cd '%s'&&git show '%s:%s' 2>/dev/null|wc -c",cwd,br,p);
-            pcmd(c,o,64); long base=atol(o)/4;
-            char fp[P]; struct stat st; snprintf(fp,P,"%s/%s",cwd,p);
-            long cur=(stat(fp,&st)==0)?(long)st.st_size/4:0;
-            if(base==0){ if(cur>200&&vl<vsz-1){vl+=snprintf(v+vl,(size_t)(vsz-vl),"  NEW    %s: %ld tok > 200 (new file)\n",p,cur);n++;} }
-            else{ long d=cur-base,cap=base*5/100; if(cap<200)cap=200;
-                if(d>cap&&vl<vsz-1){vl+=snprintf(v+vl,(size_t)(vsz-vl),"  EXTEND %s: +%ld tok > %ld (max(200, 5%% of %ld))\n",p,d,cap,base);n++;} }
-            if(strstr(p,"lib/")&&cur>modcap&&vl<vsz-1){vl+=snprintf(v+vl,(size_t)(vsz-vl),"  MODULE %s: %ld tok > %ld\n",p,cur,modcap);n++;}
-        }
-        if(e)p=e+1; else break;
+	char *e=strchr(p,'\n'); if(e)*e=0;
+	if(*p){
+	    snprintf(c,B,"cd '%s'&&git show '%s:%s' 2>/dev/null|wc -c",cwd,br,p);
+	    pcmd(c,o,64); long base=atol(o)/4;
+	    char fp[P]; struct stat st; snprintf(fp,P,"%s/%s",cwd,p);
+	    long cur=(stat(fp,&st)==0)?(long)st.st_size/4:0;
+	    if(base==0){ if(cur>200&&vl<vsz-1){vl+=snprintf(v+vl,(size_t)(vsz-vl),"  NEW    %s: %ld tok > 200 (new file)\n",p,cur);n++;} }
+	    else{ long d=cur-base,cap=base*5/100; if(cap<200)cap=200;
+		if(d>cap&&vl<vsz-1){vl+=snprintf(v+vl,(size_t)(vsz-vl),"  EXTEND %s: +%ld tok > %ld (max(200, 5%% of %ld))\n",p,d,cap,base);n++;} }
+	    if(strstr(p,"lib/")&&cur>modcap&&vl<vsz-1){vl+=snprintf(v+vl,(size_t)(vsz-vl),"  MODULE %s: %ld tok > %ld\n",p,cur,modcap);n++;}
+	}
+	if(e)p=e+1; else break;
     }
     return n;
 }
@@ -50,49 +50,49 @@ static int gate(const char*cwd,const char*only){char v[B*2];if(getenv("A_TOK_OK"
 static int cmd_push(int argc, char **argv) { AB;
     char cwd[P]; if(!getcwd(cwd,P)) snprintf(cwd,P,".");
     if(argc>2&&!strcmp(argv[2],"-f")){
-        char cp[P];commit_path(cp);char*cs=readf(cp,NULL),*nl=cs?strchr(cs,'\n'):0;
-        if(!nl){puts("x no .commit (after a done)");free(cs);return 1;}
-        *nl=0;char*f=nl+1;f[strcspn(f,"\n")]=0;char c[B*2],vo[B];if(gate(cwd,f)){free(cs);return 1;}
-        snprintf(c,B*2,"cd '%s'&&git add -- %s&&{ git diff --quiet HEAD -- %s||git commit -m \"%s\" -- %s; }&&" PUSHCMD,cwd,f,f,cs,f);pcmd(c,vo,B);
-        if(strstr(vo,"PUSH_CONFLICT")){printf("✗ %s: rebase conflict with origin — aborted, tree restored (commit kept local).\n  Same lines changed by another agent. Merge by hand: git pull --rebase, resolve, a push -f\n",cs);free(cs);return 1;}
-        snprintf(c,B*2,"cd '%s'&&git fetch origin -q 2>/dev/null;git branch -r --contains HEAD 2>/dev/null|grep -q origin&&{ u=$(git config remote.origin.url);u=${u#https://github.com/};u=${u#git@github.com:};u=${u%%.git};echo https://github.com/$u/commit/$(git rev-parse --short HEAD);}",cwd);
-        pcmd(c,vo,B);vo[strcspn(vo,"\n")]=0;
-        if(vo[0]){unlink(cp);printf("✓ %s\n  github: %s\n",cs,vo);}else printf("✗ %s NOT on origin; re-push\n",cs);
-        free(cs);return vo[0]?0:1;
+	char cp[P];commit_path(cp);char*cs=readf(cp,NULL),*nl=cs?strchr(cs,'\n'):0;
+	if(!nl){puts("x no .commit (after a done)");free(cs);return 1;}
+	*nl=0;char*f=nl+1;f[strcspn(f,"\n")]=0;char c[B*2],vo[B];if(gate(cwd,f)){free(cs);return 1;}
+	snprintf(c,B*2,"cd '%s'&&git add -- %s&&{ git diff --quiet HEAD -- %s||git commit -m \"%s\" -- %s; }&&" PUSHCMD,cwd,f,f,cs,f);pcmd(c,vo,B);
+	if(strstr(vo,"PUSH_CONFLICT")){printf("✗ %s: rebase conflict with origin — aborted, tree restored (commit kept local).\n  Same lines changed by another agent. Merge by hand: git pull --rebase, resolve, a push -f\n",cs);free(cs);return 1;}
+	snprintf(c,B*2,"cd '%s'&&git fetch origin -q 2>/dev/null;git branch -r --contains HEAD 2>/dev/null|grep -q origin&&{ u=$(git config remote.origin.url);u=${u#https://github.com/};u=${u#git@github.com:};u=${u%%.git};echo https://github.com/$u/commit/$(git rev-parse --short HEAD);}",cwd);
+	pcmd(c,vo,B);vo[strcspn(vo,"\n")]=0;
+	if(vo[0]){unlink(cp);printf("✓ %s\n  github: %s\n",cs,vo);}else printf("✗ %s NOT on origin; re-push\n",cs);
+	free(cs);return vo[0]?0:1;
     }
     if(gate(cwd,NULL))return 1;
     char msg[B]="",ps[P]="";
     if(argc>2)ajoin(msg,B,argc,argv,2);
     else if(isatty(0)&&isatty(1)&&git_in_repo(cwd)){
-        char ls[B*2],out[128];const char*fn[32];long mt[32];int nf=0;struct stat st;
-        pcmd("git status --porcelain",ls,sizeof(ls));
-        for(char*p=strtok(ls,"\n");p&&nf<32;p=strtok(0,"\n"))
-            if(p[3]){char*a=strstr(p," -> ");fn[nf]=a?a+4:p+3;mt[nf]=stat(fn[nf],&st)?0:st.st_mtime;nf++;}
-        for(int i=1;i<nf;i++)for(int j=i;j>0&&mt[j]>mt[j-1];j--){const char*t=fn[j];fn[j]=fn[j-1];fn[j-1]=t;long u=mt[j];mt[j]=mt[j-1];mt[j-1]=u;}
-        if(nf){perf_disarm();raw_enter();int r=m_pick("select file to push: ",fn,nf,out,128);
-            char mb[B];int gm=r>0&&raw_line("msg: ",mb,B);raw_exit();
-            if(r<0)return 0;
-            if(r>0){snprintf(ps,P," -- '%s'",out);snprintf(msg,B,gm?"%s":"Update %s",gm?mb:out);}}
+	char ls[B*2],out[128];const char*fn[32];long mt[32];int nf=0;struct stat st;
+	pcmd("git status --porcelain",ls,sizeof(ls));
+	for(char*p=strtok(ls,"\n");p&&nf<32;p=strtok(0,"\n"))
+	    if(p[3]){char*a=strstr(p," -> ");fn[nf]=a?a+4:p+3;mt[nf]=stat(fn[nf],&st)?0:st.st_mtime;nf++;}
+	for(int i=1;i<nf;i++)for(int j=i;j>0&&mt[j]>mt[j-1];j--){const char*t=fn[j];fn[j]=fn[j-1];fn[j-1]=t;long u=mt[j];mt[j]=mt[j-1];mt[j-1]=u;}
+	if(nf){perf_disarm();raw_enter();int r=m_pick("select file to push: ",fn,nf,out,128);
+	    char mb[B];int gm=r>0&&raw_line("msg: ",mb,B);raw_exit();
+	    if(r<0)return 0;
+	    if(r>0){snprintf(ps,P," -- '%s'",out);snprintf(msg,B,gm?"%s":"Update %s",gm?mb:out);}}
     }
     if(!msg[0])snprintf(msg, B, "Update %s", bname(cwd));
 
     if (!git_in_repo(cwd)) {
-        DIR *d = opendir(cwd); struct dirent *e; int nsub = 0;
-        char subs[32][256];
-        if (d) { while ((e = readdir(d)) && nsub < 32) { if(e->d_name[0]=='.')continue; char gp[P]; snprintf(gp,P,"%s/%s/.git",cwd,e->d_name); if (dexists(gp)) snprintf(subs[nsub++],256,"%s",e->d_name); } closedir(d); }
-        if (nsub) {
-            printf("Push %d repos? ", nsub);
-            for (int i = 0; i < nsub; i++) printf("%s%s", subs[i], i<nsub-1?", ":"");
-            printf(" [y/n]: "); char buf[8]; if (!fgets(buf,8,stdin) || buf[0]!='y') return 0;
-            for (int i = 0; i < nsub; i++) {
-                char c[B]; snprintf(c, B, "cd '%s/%s' && git add -A && git commit -m '%s' --allow-empty 2>/dev/null && git push 2>/dev/null", cwd, subs[i], msg);
-                int r = system(c); printf("%s %s\n", r==0?"✓":"x", subs[i]);
-            }
-            return 0;
-        }
-        printf("Not a git repo. Set up as private GitHub repo? [y/n]: ");
-        char buf2[8]; if (fgets(buf2,8,stdin) && buf2[0]=='y') return cmd_setup(argc, argv);
-        return 0;
+	DIR *d = opendir(cwd); struct dirent *e; int nsub = 0;
+	char subs[32][256];
+	if (d) { while ((e = readdir(d)) && nsub < 32) { if(e->d_name[0]=='.')continue; char gp[P]; snprintf(gp,P,"%s/%s/.git",cwd,e->d_name); if (dexists(gp)) snprintf(subs[nsub++],256,"%s",e->d_name); } closedir(d); }
+	if (nsub) {
+	    printf("Push %d repos? ", nsub);
+	    for (int i = 0; i < nsub; i++) printf("%s%s", subs[i], i<nsub-1?", ":"");
+	    printf(" [y/n]: "); char buf[8]; if (!fgets(buf,8,stdin) || buf[0]!='y') return 0;
+	    for (int i = 0; i < nsub; i++) {
+		char c[B]; snprintf(c, B, "cd '%s/%s' && git add -A && git commit -m '%s' --allow-empty 2>/dev/null && git push 2>/dev/null", cwd, subs[i], msg);
+		int r = system(c); printf("%s %s\n", r==0?"✓":"x", subs[i]);
+	    }
+	    return 0;
+	}
+	printf("Not a git repo. Set up as private GitHub repo? [y/n]: ");
+	char buf2[8]; if (fgets(buf2,8,stdin) && buf2[0]=='y') return cmd_setup(argc, argv);
+	return 0;
     }
     char dirty[64]="";pcmd("git status --porcelain 2>/dev/null",dirty,64);
     const char*tag=dirty[0]?"✓":"○";
@@ -100,21 +100,21 @@ static int cmd_push(int argc, char **argv) { AB;
     snprintf(ok,P,"%s/logs/push.ok",DDIR);snprintf(ef,P,"%s/logs/push.err",DDIR);
     {char*e=readf(ef,NULL);if(e){unlink(ef);unlink(ok);printf("✗ %s\n",e);free(e);}}
     if (!ps[0] && stat(ok, &st) == 0 && time(NULL) - st.st_mtime < 600) {
-        snprintf(c,sizeof(c),"cd '%s'&&git add -A&&git commit -m \"%s\" --allow-empty 2>/dev/null&&"
-            "{ " PUSHCMD "&&touch '%s'; }||echo fail>'%s'",cwd,msg,ok,ef);
-        if(!fork()){setsid();int n=open("/dev/null",O_RDWR);if(n>=0){dup2(n,0);dup2(n,1);dup2(n,2);close(n);}
-            execl("/bin/sh","sh","-c",c,(char*)NULL);_exit(1);}
-        printf("%s %s (bg push)\n",tag,msg);return 0;
+	snprintf(c,sizeof(c),"cd '%s'&&git add -A&&git commit -m \"%s\" --allow-empty 2>/dev/null&&"
+	    "{ " PUSHCMD "&&touch '%s'; }||echo fail>'%s'",cwd,msg,ok,ef);
+	if(!fork()){setsid();int n=open("/dev/null",O_RDWR);if(n>=0){dup2(n,0);dup2(n,1);dup2(n,2);close(n);}
+	    execl("/bin/sh","sh","-c",c,(char*)NULL);_exit(1);}
+	printf("%s %s (bg push)\n",tag,msg);return 0;
     }
     snprintf(c,B,"git -C '%s' config remote.origin.url 2>/dev/null",cwd);
     if(system(c)){snprintf(c,B,"cd '%s'&&gh repo create --private --source . --push",cwd);(void)!system(c);}
     snprintf(c,sizeof(c),"cd '%s'&&git add %s&&git commit -m '%s' --allow-empty%s 2>/dev/null&&" PUSHCMD,cwd,ps[0]?ps:"-A",msg,ps);
     char out[B];pcmd(c,out,B);
     if(!strstr(out,"->")&&!strstr(out,"up-to-date")&&!strstr(out,"Everything")){
-        printf("✗ push failed\n%s\n",out);
-        if(strstr(out,"PUSH_CONFLICT"))printf("rebase conflict — aborted, tree restored. Merge by hand: git pull --rebase, resolve, a push\n");
-        else if(strstr(out,"rejected"))printf("fix: git pull --rebase origin main, then a push\n");
-        return 1;}
+	printf("✗ push failed\n%s\n",out);
+	if(strstr(out,"PUSH_CONFLICT"))printf("rebase conflict — aborted, tree restored. Merge by hand: git pull --rebase, resolve, a push\n");
+	else if(strstr(out,"rejected"))printf("fix: git pull --rebase origin main, then a push\n");
+	return 1;}
     mkdirp(DDIR);snprintf(c,B,"%s/logs",DDIR);mkdirp(c);
     {int fd=open(ok,O_CREAT|O_WRONLY|O_TRUNC,0644);if(fd>=0)close(fd);}
     printf("%s %s%s\n",tag,msg,strstr(out,"rebase")?" (rebased)":"");
@@ -156,7 +156,7 @@ static int cmd_pull(int argc, char **argv) { AB;
     if(!o[0]){ puts("x no origin ref"); return 1; }
     printf("! DELETE local -> %s\n",o);
     if(argc<3||(strcmp(argv[2],"--yes")&&strcmp(argv[2],"-y"))){
-        printf("Continue? y/n: "); char b[8]; if(!fgets(b,8,stdin)||b[0]!='y'){ puts("x"); return 1; } }
+	printf("Continue? y/n: "); char b[8]; if(!fgets(b,8,stdin)||b[0]!='y'){ puts("x"); return 1; } }
     snprintf(c,B*2,"cd '%s'&&git reset --hard origin/main 2>/dev/null||git reset --hard origin/master;git clean -f -d",cwd); (void)!system(c);
     printf("✓ %s\n",o); return 0;
 }
@@ -167,26 +167,26 @@ static int cmd_diff(int argc, char **argv) { AB;
     int filt=ps[0]!=0;
     
     if (sel && sel[0] >= '0' && sel[0] <= '9') {
-        int n = atoi(sel); char c[256]; snprintf(c, 256, "git log -%d --pretty=%%H\\ %%cd\\ %%s --date=format:%%I:%%M%%p", n);
-        FILE *fp = popen(c, "r"); if (!fp) return 1;
-        char line[512]; int total = 0, i = 0;
-        while (fgets(line, 512, fp)) {
-            line[strcspn(line,"\n")] = 0;
-            char *sp = strchr(line, ' '); if (!sp) continue;
-            *sp = 0; char *hash = line, *ts = sp + 1;
-            sp = strchr(ts, ' '); if (!sp) continue;
-            *sp = 0; char *msg = sp + 1;
-            char dc[256]; snprintf(dc, 256, "git show %.40s --pretty=", hash);
-            FILE *dp = popen(dc, "r"); int ab = 0, db_ = 0;
-            if (dp) { char dl[4096]; while (fgets(dl, 4096, dp)) { int l = (int)strlen(dl);
-                if (dl[0]=='+' && dl[1]!='+') ab += l-1;
-                else if (dl[0]=='-' && dl[1]!='-') db_ += l-1;
-            } pclose(dp); }
-            int tok = (ab - db_) / 4; total += tok;
-            if(strlen(msg)>55)strcpy(msg+52,"...");
-            printf("  %d  %s  %+6d  %s\n", i++, ts, tok, msg);
-        }
-        pclose(fp); printf("\nTotal: %+d tokens\n", total); return 0;
+	int n = atoi(sel); char c[256]; snprintf(c, 256, "git log -%d --pretty=%%H\\ %%cd\\ %%s --date=format:%%I:%%M%%p", n);
+	FILE *fp = popen(c, "r"); if (!fp) return 1;
+	char line[512]; int total = 0, i = 0;
+	while (fgets(line, 512, fp)) {
+	    line[strcspn(line,"\n")] = 0;
+	    char *sp = strchr(line, ' '); if (!sp) continue;
+	    *sp = 0; char *hash = line, *ts = sp + 1;
+	    sp = strchr(ts, ' '); if (!sp) continue;
+	    *sp = 0; char *msg = sp + 1;
+	    char dc[256]; snprintf(dc, 256, "git show %.40s --pretty=", hash);
+	    FILE *dp = popen(dc, "r"); int ab = 0, db_ = 0;
+	    if (dp) { char dl[4096]; while (fgets(dl, 4096, dp)) { int l = (int)strlen(dl);
+		if (dl[0]=='+' && dl[1]!='+') ab += l-1;
+		else if (dl[0]=='-' && dl[1]!='-') db_ += l-1;
+	    } pclose(dp); }
+	    int tok = (ab - db_) / 4; total += tok;
+	    if(strlen(msg)>55)strcpy(msg+52,"...");
+	    printf("  %d  %s  %+6d  %s\n", i++, ts, tok, msg);
+	}
+	pclose(fp); printf("\nTotal: %+d tokens\n", total); return 0;
     }
     
     char cwd[P]; if(!getcwd(cwd,P)) snprintf(cwd,P,".");
@@ -209,29 +209,29 @@ static int cmd_diff(int argc, char **argv) { AB;
         pclose(_f);}}while(0)
     #define HR for(int _j=0;_j<60;_j++){putchar(0xe2);putchar(0x94);putchar(0x80);}putchar('\n')
     {
-        char br[128]; pcmd("git rev-parse --abbrev-ref HEAD 2>/dev/null",br,128); br[strcspn(br,"\n")]=0;
-        int wt=!sel&&(!strncmp(br,"wt-",3)||!strncmp(br,"j-",2)||!strncmp(br,"job-",4));
-        char tgt[256]; snprintf(tgt,256,"origin/%s",sel?sel:wt?"main":br);
-        char ts[64]; pcmd("git log -1 --format=%cd --date=format:'%Y-%m-%d %I:%M:%S %p' 2>/dev/null",ts,64); ts[strcspn(ts,"\n")]=0;
-        if(sel)printf("%s -> origin/%s\n",br,sel);else printf("%s\n%s -> %s\n%s\n",cwd,br,tgt,ts);
-        {char c[B];snprintf(c,B,"git diff '%s..HEAD' 2>/dev/null%s",tgt,ps);DS(c);}
-        {char c[B];snprintf(c,B,"git diff HEAD 2>/dev/null%s",ps);DS(c);}
-        char ut[B],uc[B];snprintf(uc,B,"git ls-files --others --exclude-standard 2>/dev/null%s",ps);pcmd(uc,ut,B);
-        if(ut[0]){printf("\nUntracked:\n");char*p=ut;while(*p){char*e=strchr(p,'\n');if(e)*e=0;if(*p){
-            printf("  \033[48;2;26;84;42m+ %s\033[0m\n",p);size_t sz;char*d=readf(p,&sz);
-            if(d){FS(p);if(cf>=0){fs[cf].ab=(int)sz;for(char*q=d;*q;){char*n2=strchr(q,'\n');if(n2)*n2=0;fs[cf].al++;if(filt)printf("  \033[48;2;26;84;42m+ %s\033[0m\n",q);if(!n2)break;q=n2+1;}}free(d);}
-        }if(e)p=e+1;else break;}}
-        {char c[B],o[32];snprintf(c,B,"git ls-tree -r -l '%s' 2>/dev/null|awk '{s+=$4}END{print s}'",tgt);pcmd(c,o,32);ws=atol(o);}
+	char br[128]; pcmd("git rev-parse --abbrev-ref HEAD 2>/dev/null",br,128); br[strcspn(br,"\n")]=0;
+	int wt=!sel&&(!strncmp(br,"wt-",3)||!strncmp(br,"j-",2)||!strncmp(br,"job-",4));
+	char tgt[256]; snprintf(tgt,256,"origin/%s",sel?sel:wt?"main":br);
+	char ts[64]; pcmd("git log -1 --format=%cd --date=format:'%Y-%m-%d %I:%M:%S %p' 2>/dev/null",ts,64); ts[strcspn(ts,"\n")]=0;
+	if(sel)printf("%s -> origin/%s\n",br,sel);else printf("%s\n%s -> %s\n%s\n",cwd,br,tgt,ts);
+	{char c[B];snprintf(c,B,"git diff '%s..HEAD' 2>/dev/null%s",tgt,ps);DS(c);}
+	{char c[B];snprintf(c,B,"git diff HEAD 2>/dev/null%s",ps);DS(c);}
+	char ut[B],uc[B];snprintf(uc,B,"git ls-files --others --exclude-standard 2>/dev/null%s",ps);pcmd(uc,ut,B);
+	if(ut[0]){printf("\nUntracked:\n");char*p=ut;while(*p){char*e=strchr(p,'\n');if(e)*e=0;if(*p){
+	    printf("  \033[48;2;26;84;42m+ %s\033[0m\n",p);size_t sz;char*d=readf(p,&sz);
+	    if(d){FS(p);if(cf>=0){fs[cf].ab=(int)sz;for(char*q=d;*q;){char*n2=strchr(q,'\n');if(n2)*n2=0;fs[cf].al++;if(filt)printf("  \033[48;2;26;84;42m+ %s\033[0m\n",q);if(!n2)break;q=n2+1;}}free(d);}
+	}if(e)p=e+1;else break;}}
+	{char c[B],o[32];snprintf(c,B,"git ls-tree -r -l '%s' 2>/dev/null|awk '{s+=$4}END{print s}'",tgt);pcmd(c,o,32);ws=atol(o);}
     }
     for(int j=0;j<nf;j++){struct stat st;if(!stat(fs[j].name,&st))fs[j].sb=(int)st.st_size-fs[j].ab+fs[j].db;}
     if(!nf){puts("No changes");return 0;}
     int ti=0,td=0,ta=0,tb=0; printf("\n"); HR;
     #define TC(x) ((x)>0?"\033[48;2;26;84;42m":(x)<0?"\033[48;2;117;34;27m":"\033[48;2;70;70;70m")
     for(int j=0;j<nf;j++){int tk=(fs[j].ab-fs[j].db)/4,st=fs[j].sb/4;
-        const char*W=(abs(tk)>100&&abs(tk)*10>st)?"\033[1;33m⚠ ":"";
-        if(st)printf("%s%s: +%d/-%d lines, %s%+d tok (%+.3f%% of file)\033[0m\n",W,bname(fs[j].name),fs[j].al,fs[j].dl,TC(tk),tk,tk*100.0/st);
-        else printf("%s%s: +%d/-%d lines, %s%+d tok (new)\033[0m\n",W,bname(fs[j].name),fs[j].al,fs[j].dl,TC(tk),tk);
-        ti+=fs[j].al;td+=fs[j].dl;ta+=fs[j].ab;tb+=fs[j].db;}
+	const char*W=(abs(tk)>100&&abs(tk)*10>st)?"\033[1;33m⚠ ":"";
+	if(st)printf("%s%s: +%d/-%d lines, %s%+d tok (%+.3f%% of file)\033[0m\n",W,bname(fs[j].name),fs[j].al,fs[j].dl,TC(tk),tk,tk*100.0/st);
+	else printf("%s%s: +%d/-%d lines, %s%+d tok (new)\033[0m\n",W,bname(fs[j].name),fs[j].al,fs[j].dl,TC(tk),tk);
+	ti+=fs[j].al;td+=fs[j].dl;ta+=fs[j].ab;tb+=fs[j].db;}
     int nt=(ta-tb)/4; HR; if(ws)printf("net: %d file%s, %+d lines, %s%+d tok (%+.3f%% of repo)\033[0m\n",nf,nf!=1?"s":"",ti-td,TC(nt),nt,(ta-tb)*100.0/ws);
     else printf("net: %d file%s, %+d lines, %s%+d tok\033[0m\n",nf,nf!=1?"s":"",ti-td,TC(nt),nt);
     #undef TC
@@ -260,7 +260,7 @@ static int cmd_revert(int argc, char **argv) { (void)argc; (void)argv;
     snprintf(c, B, "git -C '%s' commit -m 'revert to %s'", cwd, hash); (void)!system(c);
     printf("✓ Reverted to %s\n", hash);
     printf("Push to main? (y/n): "); if (fgets(buf,8,stdin) && buf[0]=='y') {
-        snprintf(c, B, "git -C '%s' push", cwd); (void)!system(c); puts("✓ Pushed");
+	snprintf(c, B, "git -C '%s' push", cwd); (void)!system(c); puts("✓ Pushed");
     }
     return 0;
 }

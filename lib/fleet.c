@@ -5,11 +5,11 @@ static int f_b64(const void*data,size_t n,char*out,size_t cap){
     const unsigned char*s=data;
     if((n+2)/3*4>=cap)return 0;
     for(size_t i=0;i<n;i+=3){
-        unsigned v=(unsigned)s[i]<<16;
-        if(i+1<n)v|=(unsigned)s[i+1]<<8;
-        if(i+2<n)v|=s[i+2];
-        *out++=T[v>>18];*out++=T[v>>12&63];
-        *out++=i+1<n?T[v>>6&63]:'=';*out++=i+2<n?T[v&63]:'=';}
+	unsigned v=(unsigned)s[i]<<16;
+	if(i+1<n)v|=(unsigned)s[i+1]<<8;
+	if(i+2<n)v|=s[i+2];
+	*out++=T[v>>18];*out++=T[v>>12&63];
+	*out++=i+1<n?T[v>>6&63]:'=';*out++=i+2<n?T[v&63]:'=';}
     *out=0;return 1;}
 
 /* resolve the session's pane: sid procs + codex fd-holders -> climb ppids; $s = sid, $i = pane or empty */
@@ -21,12 +21,12 @@ static int f_b64(const void*data,size_t n,char*out,size_t cap){
 static int f_sh(const char *host, const char *sc) {                     /* run sc on a box -> stdout fd; setsid or ssh steals keystrokes via /dev/tty */
     int pf[2]; if (pipe(pf)) return -1; pid_t pid = fork(); if (pid < 0) { close(pf[0]); close(pf[1]); return -1; }
     if (!pid) { setsid(); dup2(pf[1], 1); close(pf[0]); close(pf[1]); int dn = open("/dev/null", O_RDWR); if (dn >= 0) { dup2(dn, 0); dup2(dn, 2); if (dn > 2) close(dn); }
-        if (strcmp(host, DEV)) { static char b6[FWIRE], cm[FWIRE + 64];
-            if (!f_b64(sc,strlen(sc),b6,FWIRE-64)) _exit(127);
-            snprintf(cm, sizeof cm, "echo %s|base64 -d|bash", b6);
-            if (strlen(cm) >= FWIRE) _exit(127);   /* die visible: truncated scanner must not answer */
-            execlp("a", "a", "ssh", host, cm, (char *)0); }
-        FBASH(sc) }
+	if (strcmp(host, DEV)) { static char b6[FWIRE], cm[FWIRE + 64];
+	    if (!f_b64(sc,strlen(sc),b6,FWIRE-64)) _exit(127);
+	    snprintf(cm, sizeof cm, "echo %s|base64 -d|bash", b6);
+	    if (strlen(cm) >= FWIRE) _exit(127);   /* die visible: truncated scanner must not answer */
+	    execlp("a", "a", "ssh", host, cm, (char *)0); }
+	FBASH(sc) }
     close(pf[1]); return pf[0];
 }
 static const char *FLQ =   /* line 1 = remote tm_ensure_sess: a fleet wakes every box */
@@ -65,44 +65,44 @@ static int cmd_fleet(int argc, char **argv) { (void)argc; (void)argv; perf_disar
     snprintf(cmd, B, "grep -h '^Name:' %s/ssh/*.txt 2>/dev/null|sed 's/Name: //'|sed -E 's/-(lan|wan|usb|hot|relay)$//'|sort -fu", SH);
     FILE *p = popen(cmd, "r");
     while (p && fgets(ln, 128, p) && fln < 48) { ln[strcspn(ln, "\n")] = 0;
-        if (!ln[0] || !strcasecmp(ln, DEV)) continue;
-        int fd = f_sh(ln, FLQ); if (fd >= 0) { fchn[fln].fd = fd; fchn[fln].typ = 0; fchn[fln].st = 0; snprintf(fchn[fln].h, 40, "%s", ln); fln++; } }
+	if (!ln[0] || !strcasecmp(ln, DEV)) continue;
+	int fd = f_sh(ln, FLQ); if (fd >= 0) { fchn[fln].fd = fd; fchn[fln].typ = 0; fchn[fln].st = 0; snprintf(fchn[fln].h, 40, "%s", ln); fln++; } }
     if (p) pclose(p);
     snprintf(cmd, B, "ls %s/adb/*.txt 2>/dev/null", SROOT); p = popen(cmd, "r");
     while (p && fgets(ln, 128, p) && fln < 64) { ln[strcspn(ln, "\n")] = 0;
-        char nm[40] = "", sr[64] = "", wl[64] = ""; FILE *df = fopen(ln, "r"); if (!df) continue;
-        char l2[128]; while (fgets(l2, 128, df)) { sscanf(l2, "Name: %39s", nm); sscanf(l2, "Serial: %63s", sr); sscanf(l2, "Wireless: %63[0-9.:]", wl); }
-        fclose(df); if (!nm[0] || !sr[0]) continue;
-        char sc[B]; const char *w = wl[0] ? wl : "@@none@@";
-        snprintf(sc, B, "command -v adb >/dev/null||exit 0;dl=$(adb devices 2>/dev/null|awk '/\\tdevice$/{print $1}');"
-            "echo \"$dl\"|grep -qE '%s|%s'||{ timeout 4 adb connect '%s' >/dev/null 2>&1;dl=$(adb devices 2>/dev/null|awk '/\\tdevice$/{print $1}');};"
-            "S='%s';echo \"$dl\"|grep -q \"$S\"||S='%s';echo \"$dl\"|grep -q \"$S\"||exit 0;"
-            "timeout 6 adb -s \"$S\" shell \"awk '/MemAvailable/{a=\\$2}/MemTotal/{t=\\$2}END{printf \\\"%%.1f/%%.1fG\\\",a/1048576,t/1048576}' /proc/meminfo;echo -n '|';ps -A 2>/dev/null|grep -cE 'claude|grok'\" 2>/dev/null"
-            "|awk -F'|' 'NF>1{printf \"(no sync info over adb)|%%s|%%s\\n\",$2,$1}'", sr, w, w, sr, w);
-        int fd = f_sh(DEV, sc); if (fd < 0) continue;
-        fchn[fln].fd = fd; fchn[fln].typ = 1; fchn[fln].st = 0; snprintf(fchn[fln].h, 40, "%s", nm); fln++; }
+	char nm[40] = "", sr[64] = "", wl[64] = ""; FILE *df = fopen(ln, "r"); if (!df) continue;
+	char l2[128]; while (fgets(l2, 128, df)) { sscanf(l2, "Name: %39s", nm); sscanf(l2, "Serial: %63s", sr); sscanf(l2, "Wireless: %63[0-9.:]", wl); }
+	fclose(df); if (!nm[0] || !sr[0]) continue;
+	char sc[B]; const char *w = wl[0] ? wl : "@@none@@";
+	snprintf(sc, B, "command -v adb >/dev/null||exit 0;dl=$(adb devices 2>/dev/null|awk '/\\tdevice$/{print $1}');"
+	    "echo \"$dl\"|grep -qE '%s|%s'||{ timeout 4 adb connect '%s' >/dev/null 2>&1;dl=$(adb devices 2>/dev/null|awk '/\\tdevice$/{print $1}');};"
+	    "S='%s';echo \"$dl\"|grep -q \"$S\"||S='%s';echo \"$dl\"|grep -q \"$S\"||exit 0;"
+	    "timeout 6 adb -s \"$S\" shell \"awk '/MemAvailable/{a=\\$2}/MemTotal/{t=\\$2}END{printf \\\"%%.1f/%%.1fG\\\",a/1048576,t/1048576}' /proc/meminfo;echo -n '|';ps -A 2>/dev/null|grep -cE 'claude|grok'\" 2>/dev/null"
+	    "|awk -F'|' 'NF>1{printf \"(no sync info over adb)|%%s|%%s\\n\",$2,$1}'", sr, w, w, sr, w);
+	int fd = f_sh(DEV, sc); if (fd < 0) continue;
+	fchn[fln].fd = fd; fchn[fln].typ = 1; fchn[fln].st = 0; snprintf(fchn[fln].h, 40, "%s", nm); fln++; }
     if (p) pclose(p);
     char cp[P]; snprintf(cp, P, "%s/fleet.txt", DDIR); flcf = fopen(cp, "w");
     FROW("%-14s %-4s %-26s %6s  %s\n", "DEVICE", "VIA", "SYNC (vs last fetch)", "AGENTS", "RAM free/total");
     time_t t0 = time(0); int open_ = fln;
     while (open_ > 0 && time(0) - t0 < 25) {
-        struct pollfd pf[64]; for (int i = 0; i < fln; i++) { pf[i].fd = fchn[i].fd; pf[i].events = POLLIN; }
-        if (poll(pf, (nfds_t)fln, 1000) < 0) break;
-        for (int i = 0; i < fln; i++) { FLCH *x = &fchn[i]; if (x->fd < 0 || !(pf[i].revents & (POLLIN | POLLHUP))) continue;
-            char b[256]; int r = (int)read(x->fd, b, 255); close(x->fd); x->fd = -1; open_--;
-            FLCH *s = fl_sib(x);
-            if (r > 0) { b[r] = 0; b[strcspn(b, "\n")] = 0;
-                if (x->typ == 0) { if (!fl_shown(x->h)) { fl_row(x->h, 0, b); x->st = 1; } }
-                else if (fl_shown(x->h)) x->st = 2;
+	struct pollfd pf[64]; for (int i = 0; i < fln; i++) { pf[i].fd = fchn[i].fd; pf[i].events = POLLIN; }
+	if (poll(pf, (nfds_t)fln, 1000) < 0) break;
+	for (int i = 0; i < fln; i++) { FLCH *x = &fchn[i]; if (x->fd < 0 || !(pf[i].revents & (POLLIN | POLLHUP))) continue;
+	    char b[256]; int r = (int)read(x->fd, b, 255); close(x->fd); x->fd = -1; open_--;
+	    FLCH *s = fl_sib(x);
+	    if (r > 0) { b[r] = 0; b[strcspn(b, "\n")] = 0;
+		if (x->typ == 0) { if (!fl_shown(x->h)) { fl_row(x->h, 0, b); x->st = 1; } }
+		else if (fl_shown(x->h)) x->st = 2;
                 else if (s && s->st == 0) { snprintf(x->buf, 160, "%s", b); x->st = 3; }       
-                else { fl_row(x->h, 1, b); x->st = 1; } }
-            else { x->st = 2;
-                if (x->typ == 0) { if (s && s->st == 3) { fl_row(s->h, 1, s->buf); s->st = 1; }
-                    else if (!s) fl_off(x, 0); else if (s->st == 2) fl_off(x, 1); }
-                else if (s && s->st == 2) fl_off(x, 1); } } }
+		else { fl_row(x->h, 1, b); x->st = 1; } }
+	    else { x->st = 2;
+		if (x->typ == 0) { if (s && s->st == 3) { fl_row(s->h, 1, s->buf); s->st = 1; }
+		    else if (!s) fl_off(x, 0); else if (s->st == 2) fl_off(x, 1); }
+		else if (s && s->st == 2) fl_off(x, 1); } } }
     for (int i = 0; i < fln; i++) { FLCH *x = &fchn[i]; if (x->fd >= 0) { close(x->fd); x->st = 2; } }
     for (int i = 0; i < fln; i++) { FLCH *x = &fchn[i]; if (x->typ == 0 && !fl_shown(x->h)) { FLCH *s = fl_sib(x);
-        if (s && s->st == 3) { fl_row(s->h, 1, s->buf); s->st = 1; } else fl_off(x, s ? 1 : 0); } }
+	if (s && s->st == 3) { fl_row(s->h, 1, s->buf); s->st = 1; } else fl_off(x, s ? 1 : 0); } }
     #undef FROW
     if (flcf) { fclose(flcf); flcf = 0; }
     while (waitpid(-1, 0, WNOHANG) > 0) {}
