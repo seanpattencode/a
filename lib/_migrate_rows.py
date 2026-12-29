@@ -12,5 +12,5 @@ def buttons(k,s,v,q,peer,same):
   label='Drive' if cloud else 'Ubuntu'
   act=btn('R','Sync notes')
   if not peer:act+=btn('L','Use Ubuntu') if cloud else btn('G','Use Drive')
-  where='<details><summary>Notes master</summary>'+escape(old)+'</details>'
+  where='<details open><summary>Notes master</summary>'+escape(old)+'</details>'
  return label,act,where

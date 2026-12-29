@@ -11,4 +11,4 @@ def snapshot():
  return {},'',0
 from time import strftime,localtime
 def stamp(n,t):
- return ('Verified Drive backup · '+strftime('%b %d, %H:%M',localtime(t)) if t else 'No verified backup')+'<details><summary>Drive path</summary>'+n+'</details>'
+ return ('Verified Drive backup · '+strftime('%b %d, %H:%M',localtime(t)) if t else 'No verified backup')+'<details open><summary>Drive path</summary>'+n+'</details>'

@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,interactive-widget=resizes-content">
-<style>*{font-family:system-ui}[data-go]{touch-action:manipulation;cursor:pointer}.b{padding:16px 24px;font-size:24px;background:#000;color:#fff;border:2px solid #fff;border-radius:8px;cursor:pointer}.f{appearance:none;background:#000;color:#fff;border:1px solid #333;border-radius:8px}.ni{padding:6px 0;color:#aaa;border-bottom:1px solid #222;display:flex;align-items:center}.nx{background:none;border:1px solid #555;color:#888;padding:12px 20px;margin-right:10px;border-radius:4px;cursor:pointer;font-size:16px}.pg{display:block;margin:8px 0;padding:16px 26px;font-size:21px;color:#fff;background:#000;border:1px solid #fff;border-radius:12px;cursor:pointer;touch-action:manipulation}.pg:active{background:#222}#nl.synced time:after{content:"✓ Synced";display:block;color:#8fd}#ns:first-line{font:bold 17px system-ui}#cfg summary{font-size:20px;padding:14px;cursor:pointer;border-bottom:1px solid #456}#cfg button{padding:10px;font-size:18px}.v{position:absolute;inset:0;height:100vh;box-sizing:border-box;display:flex;flex-flow:column;visibility:hidden}.v.on{visibility:visible}.oc{display:flex;flex-flow:column;align-items:center;justify-content:center;height:46px;box-sizing:border-box;padding:2px 8px;border:1px solid #fff;border-radius:6px;min-width:0}.oc b{font-size:10px;font-weight:400;color:#fff;white-space:nowrap}.oc:has(:focus-visible){background:#fff}.oc:has(:focus-visible) *{color:#000;background:#fff}.oc select{appearance:none;background:#000;border:0;color:#fff;font-size:14px;text-align:center;min-width:0;max-width:100%;text-overflow:ellipsis;outline:none}option{font-size:16px;background:#000;color:#fff}.cr{display:flex;flex-direction:column-reverse}.ob{border:0;border-top:1px solid #fff;background:none;color:#fff;padding:12px;font:22px system-ui}.ob:focus-visible,#bmdash .pg:focus-visible,#cfg button:focus,#cfg .pick{background:#fff;color:#000;outline:0}@keyframes mp{50%{box-shadow:0 0 0 4vmin #fff4}}#mh b{color:#fff}@media(max-height:540px){#cfg .pg{padding:6px}}</style>
+<style>*{font-family:system-ui}[data-go]{touch-action:manipulation;cursor:pointer}.b{padding:16px 24px;font-size:24px;background:#000;color:#fff;border:2px solid #fff;border-radius:8px;cursor:pointer}.f{appearance:none;background:#000;color:#fff;border:1px solid #333;border-radius:8px}.ni{padding:6px 0;color:#aaa;border-bottom:1px solid #222;display:flex;align-items:center}.nx{background:none;border:1px solid #555;color:#888;padding:12px 20px;margin-right:10px;border-radius:4px;cursor:pointer;font-size:16px}.pg{display:block;margin:8px 0;padding:16px 26px;font-size:21px;color:#fff;background:#000;border:1px solid #fff;border-radius:12px;cursor:pointer;touch-action:manipulation}.pg:active{background:#222}#nl.synced time:after{content:"✓ Synced";display:block;color:#8fd}#ns:first-line{font:bold 17px system-ui}#cfg summary{font:bold 26px system-ui;padding:10px;cursor:pointer;background:#123;color:#aff;margin:12px 0}summary small{display:block;font:16px system-ui;margin-left:26px}#cfg button{padding:10px;font-size:18px}.v{position:absolute;inset:0;height:100vh;box-sizing:border-box;display:flex;flex-flow:column;visibility:hidden}.v.on{visibility:visible}.oc{display:flex;flex-flow:column;align-items:center;justify-content:center;height:46px;box-sizing:border-box;padding:2px 8px;border:1px solid #fff;border-radius:6px;min-width:0}.oc b{font-size:10px;font-weight:400;color:#fff;white-space:nowrap}.oc:has(:focus-visible){background:#fff}.oc:has(:focus-visible) *{color:#000;background:#fff}.oc select{appearance:none;background:#000;border:0;color:#fff;font-size:14px;text-align:center;min-width:0;max-width:100%;text-overflow:ellipsis;outline:none}option{font-size:16px;background:#000;color:#fff}.cr{display:flex;flex-direction:column-reverse}.ob{border:0;border-top:1px solid #fff;background:none;color:#fff;padding:12px;font:22px system-ui}.ob:focus-visible,#bmdash .pg:focus-visible,#cfg button:focus,#cfg .pick{background:#fff;color:#000;outline:0}@keyframes mp{50%{box-shadow:0 0 0 4vmin #fff4}}#mh b{color:#fff}@media(max-height:540px){#cfg .pg{padding:6px}}</style>
 <body style="margin:0;height:100vh;background:#000;overflow:hidden">
 <span id=pms style="position:fixed;top:2px;right:6px;font:12px monospace;color:#fff;background:#000a;padding:2px 6px;z-index:9998;pointer-events:none"></span>
 <div id=v_index class=v style="align-items:center;overflow-y:auto;flex-direction:column-reverse">
@@ -17,29 +17,32 @@
 </div>
 <iframe id=v_tasks class=v style="width:100%;border:0"></iframe>
 <iframe id=v_profile class=v style="width:100%;border:0;background:#000"></iframe><div id=cfg class=v style="color:#fff;width:min(92vw,560px);margin:auto;overflow-wrap:anywhere">
-<h2 id=st></h2><div id=opts style=overflow:auto;flex:1><details id=model><summary>Models</summary><b id=mcur></b><div id=mo></div></details>
-<details id=reach><summary>Sync availability</summary><iframe title=Checks id=checks style=width:100%;border:0></iframe></details><script>
-var checkCmd=k=>fetch('/api/omni',{method:'POST',body:'q=reach '+k}).then(r=>r.text())
-reach.ontoggle=async()=>{if(!checks.srcdoc){let t=now();checks.onload=()=>_pm(t,'Checks');checks.srcdoc=isSecureContext&&(await checkCmd('ui')).split('<!--sync-->')[1]||'Open on localhost.'}}
+<h1 id=st></h1><div id=opts style=overflow:auto;flex:1>
+<details id=chain><summary>Sync chain<small>Devices & availability</small></summary><script>
+var postq=q=>fetch('/api/omni',{method:'POST',body:'q='+q}).then(r=>r.text()),checkCmd=k=>postq('reach '+k)
+chain.ontoggle=async()=>{if(!checks.srcdoc){let t=now();checks.onload=()=>_pm(t,'Checks');checks.srcdoc=isSecureContext&&(await checkCmd('ui')).split('<!--sync-->')[1]||'Open on localhost.'}}
 function mt(k,s){
  if(moves.t||ws?.readyState!=1)return
  if(k&&!'RBAO'.includes(k)&&!confirm(k=='G'?'Verify and move Notes to encrypted Drive?':k=='L'?'Verify Drive and move Notes to Ubuntu?':s+(k==k.toLowerCase()?' → a-git if identical? Edits may go to GitHub.':(k=='S'?' · Back up locally':' · Verify Drive backup')+' and save in local Git?')))return
  moves.t=now();result.innerText='Checking…';ws.send('m'+k)}
 function mres(s){
  let [a,b]=s.split('\n')
- if(b)stores.innerHTML='<table><tr><th>Data<th>Master<th>On Drive'+b;if(!rows.length)mr('search')
+ if(b){let first=!stores.firstChild;stores.innerHTML='<table><tr><th>Data<th>Master<th>On Drive'+b;if(first)mr('storage')}
  result.innerText=(a||'Checked')+' · '+(now()-moves.t).toFixed(3)+' ms';moves.t=0
  if(a&&ws.readyState==1){ct=now();ws.send('status')}}
 </script>
-__MI__
-<details id=chain><summary>Sync chain · Devices</summary><div id=setup hidden><button class=pg onclick="confirm('Make this the SSH primary?')&&op(event,'create')">Create as primary</button>
+<div id=setup hidden><button class=pg onclick="confirm('Make this the SSH primary?')&&op(event,'create')">Create as primary</button>
 <button class=pg onclick="location='/webrtc?join'">Join existing chain</button></div>
-<b id=ack style=color:#7eb></b><div id=rcpt class=f style="padding:9px;font:13px monospace">Checking…</div>
+<b id=ack style=color:#7eb></b>
 <div id=unlock hidden><div id=notice></div><button class=pg onclick="op(event,'pull')">Sync now</button><button class=pg onclick="op(event,'edit')">View / edit index.txt</button><button class=pg onclick="location='/webrtc?add'">Add device</button></div>
+<iframe title=Checks id=checks style=width:100%;border:0></iframe><div id=rcpt class=f style="padding:9px;font:13px monospace">Checking…</div>
 <dialog id=ixbox class=f onclose="ix.value=ixerr.innerText=''">index.txt · Keep the primary line.
 <textarea id=ix class=f aria-label="Sync index" autocomplete=off spellcheck=false style="display:block;font:16px monospace;width:min(76vw,540px);height:45dvh;margin:10px 0"></textarea>
 <div id=ixerr></div><div style=display:flex><button class=pg onclick="ixbox.close()">Discard</button><button class=pg style=margin-left:auto onclick="ct=event.timeStamp;if(new Blob([ix.value]).size>32768)ixerr.innerText='32 KiB limit';else if(ws.readyState==1&&!ix.readOnly){ix.readOnly=1;ws.send('save:'+ix.value)}">Save</button></div></dialog>
-</details></div><input id=mq class=pg type=search placeholder="Search settings" oninput="MI=0;mr('search')"></div>
+</details>
+<details id=model><summary>Models</summary><b id=mcur></b><div id=mo></div></details>
+__MI__
+</div><input id=mq class=pg type=search placeholder="Search settings" oninput="MI=0;mr('search')"></div>
 <div id=v_mic class=v><div style="flex:none;display:flex;flex-flow:column;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid #333;text-align:center"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center"><div id=mdot onclick="mtg()" style="cursor:pointer;width:44px;height:44px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:22px">🎤</div><div id=mss style="color:#888;font-size:16px">mic off — tap or space</div><div class=oc style="height:36px"><b>mic &#9662;</b><select id=msel></select></div><div class=oc style="height:36px"><b>device ▾</b><select id=mdev onchange="mdv(value)">__DO__</select></div></div><div id=mh style="color:#888;font:13px monospace">say: <b>"new agent"</b> · <b>"next agent"</b> · <b>"close agent"</b> · <b>"backspace"</b> word · <b>"clear"</b> line · <b>"enter"</b> send · <b>"stop"</b> off · <b>"device homebox"</b> switch</div><div id=mt2 style="color:#fff;font-size:22px;max-width:96vw;min-height:28px"></div></div><iframe id=mif style="flex:1;width:100%;border:0;background:#000"></iframe></div>
 <div id=v_note class=v style="align-items:center;flex-flow:column-reverse">
   <form id=nf style="display:flex;flex-flow:column;gap:10px;width:95vw">
@@ -61,13 +64,13 @@ var HF={'Content-Type':'application/x-www-form-urlencoded'},views={'/':'v_index'
 let now=()=>performance.now()
 function _pm(t,l){pms.textContent=l+' DOM '+(now()-t).toFixed(3)+'ms'}
 var G=[...cfg.querySelectorAll('details')],MI=0,MC={},rows=[],inCfg,pick;function mr(l,t=now()){var v=mq.value.trim().toLowerCase(),s='',k;
- rows=[];for(let d of G){let h=[...d.querySelectorAll('summary')].find(x=>x.textContent.toLowerCase().includes(v));d.hidden=!h;if(l=='search'){d.open=h&&h!=d.firstChild;if(h)h.parentNode.open=0}if(h)rows.push(h)}
+ rows=[];for(let d of G){let h=[...d.querySelectorAll('summary')].find(x=>v.split(' ').every(w=>x.textContent.toLowerCase().includes(w)));d.hidden=!h;if(l=='search')d.open=1;if(h)rows.push(h)}
  if(rows.length)v='';for(k in MDL)MDL[k][0].forEach(x=>(k+x).includes(v)&&(s+='<div class=pg title='+k+' id='+x+' onclick=mdl(id,title,this)>'+(x==MC[k]?'● ':'○ ')+x+'</div>'));mo.innerHTML=s;
- if(v&&s){model.open=1;model.hidden=0;rows=[...mo.children]}st.textContent=rows.length?'Settings':'No matches';mark();inCfg&&_pm(t,l)}
-async function mdl(m,k,e,t=now()){if(m){MI=-1;e.textContent='● '+m;_pm(t,m)}var s='',h=await(await fetch('/api/omni',{method:'POST',body:"q=cmd f=~/a/adata/git/workspace/*.txt;"+(m&&"sed -i '/^[^lo][a-z]*|"+k+"|/s/ --model [^ ]*\\|$/ --model "+m+"/;/^i_model: "+m.slice(0,3)+"/d' $f;")+"grep . $f"})).text();for(k in MDL)s+=(s&&' · ')+k+': '+(MC[k]=h.match('[-i]_?model:? ('+MDL[k][0][0]?.slice(0,3)+'\\S*)')?.[1]||'default');mcur.textContent=s;mr(m,t)}
-function mark(){pick?.classList.remove("pick");pick=rows[MI];pick?.classList.add("pick");pick?.scrollIntoView({block:"nearest"})}
+ if(v&&s){model.hidden=0;rows=[...mo.children]}st.textContent=rows.length?'Settings':'No matches';mark();inCfg&&_pm(t,l)}
+async function mdl(m,k,e,t=now()){if(m){MI=-1;e.textContent='● '+m;_pm(t,m)}var s='',h=await postq("cmd f=~/a/adata/git/workspace/*.txt;"+(m&&"sed -i '/^[^lo][a-z]*|"+k+"|/s/ --model [^ ]*\\|$/ --model "+m+"/;/^i_model: "+m.slice(0,3)+"/d' $f;")+"grep . $f");for(k in MDL)s+=(s&&' · ')+k+': '+(MC[k]=h.match('[-i]_?model:? ('+MDL[k][0][0]?.slice(0,3)+'\\S*)')?.[1]||'default');mcur.textContent=s;mr(m,t)}
+function mark(){pick?.classList.remove("pick");pick=rows[MI];pick?.classList.add("pick");pick?.scrollIntoView()}
 opts.onclick=e=>{let i=rows.indexOf(e.target);if(i>=0){MI=i;mark();_pm(e.timeStamp,'go')}}
-mq.onkeydown=e=>{let k=e.key,n=rows.length,d={ArrowUp:-1,ArrowDown:1}[k];if(k=='Enter')pick?.click();if(d&&n){e.preventDefault();MI=(MI+d+n)%n;mark();_pm(e.timeStamp,k)}}
+mq.onkeydown=e=>{let k=e.key,n=rows.length,d={ArrowUp:-1,ArrowDown:1}[k];if(k=='Enter')pick?.parentNode.open||pick?.click();if(d&&n){e.preventDefault();MI=(MI+d+n)%n;mark();_pm(e.timeStamp,k)}}
 function go(p,t=now()){history.pushState(null,'',p);show(p);_pm(t,p)}
 var _ckQ=(()=>{var a=now(),b=a;while(b===a&&now()-a<6)b=now();return b>a?b-a:.001})(),_ckTg=0;
 let _ckP=x=>String(x).padStart(2,'0')
@@ -78,7 +81,7 @@ ckt.textContent=(h%12||12)+':'+_ckP(d.getMinutes())+':'+_ckP(d.getSeconds())+' '
 ckd.textContent=d.toDateString().slice(0,3)+' '+d.getFullYear()+'-'+_ckP(d.getMonth()+1)+'-'+_ckP(d.getDate());
 ckl.textContent='transition +'+late.toFixed(3)+'ms · clock step '+_ckQ.toFixed(3)+'ms'+(on?'':' · bg untimed');
 var w=1000-Date.now()%1000;_ckTg=now()+w;setTimeout(_ck,Math.max(0,w-8));}_ck();
-function show(p){ixbox.close();let g=G.find(d=>"#"+d.id==p);if(g)p="#settings";if(p==='#mic')p='/mic';if(!views[p])p='/';pms.hidden=p==='#profile'||p==='/term';for(var k in views)window[views[k]].classList.toggle('on',k===p);if(p==='/term'){if(!tif.src)tif.src='/op';setTimeout(()=>{try{tif.contentWindow.focus()}catch{}},50)}if(p==='/note'){setTimeout(()=>nc.focus());notes();}if(p==='#profile')fetch('/api/omni',{method:'POST',body:'q=profile htmlbody'}).then(r=>r.text()).then(t=>{const i=t.indexOf('<!doctype'),j=t.lastIndexOf('</pre>');v_profile.srcdoc=i<0?t:t.slice(i,j>i?j:t.length)});inCfg=p=='#settings';if(inCfg){MI=g?G.indexOf(g):0;mq.value='';mr('search');if(g)g.open=1;mq.focus();mt('')}if(p==='/mic'){mif.src||mdv(mdev.value);PH||(mls(),MS||msr());MR?mst():mtg()}if(p==='/'){qi.oninput();v_tasks.src='/tasks'}}
+function show(p){ixbox.close();let i=p=="#reach"?0:G.findIndex(d=>"#"+d.id==p);if(i>=0)p="#settings";if(p==='#mic')p='/mic';if(!views[p])p='/';pms.hidden=p==='#profile'||p==='/term';for(var k in views)window[views[k]].classList.toggle('on',k===p);if(p==='/term'){if(!tif.src)tif.src='/op';setTimeout(()=>{try{tif.contentWindow.focus()}catch{}},50)}if(p==='/note'){setTimeout(()=>nc.focus());notes();}if(p==='#profile')postq('profile htmlbody').then(t=>{const i=t.indexOf('<!doctype'),j=t.lastIndexOf('</pre>');v_profile.srcdoc=i<0?t:t.slice(i,j>i?j:t.length)});inCfg=p=='#settings';if(inCfg){MI=Math.max(0,i);mq.value='';mr('search');mq.focus();mt('')}if(p==='/mic'){mif.src||mdv(mdev.value);PH||(mls(),MS||msr());MR?mst():mtg()}if(p==='/'){qi.oninput();v_tasks.src='/tasks'}}
 function arcn(f,el){fetch('/api/note/archive',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({f:f})});el.parentElement.remove();}
 onpopstate=()=>show(location.hash||location.pathname);
 async function notes(){
@@ -131,7 +134,7 @@ function prepare(){if(ixbox.open)return;mdl('')
   if(s=='Saved'){ixbox.close();saved=1;ack.scrollIntoView();return ws.send('status')}
   if(ixbox.open){ixerr.innerText=s;return _pm(ct,'Save')}
   if(/^Primary unavailable/.test(s)){notice.innerText=s;return _pm(ct,'Sync')}
-  interval.innerText=s.match(/Folder backup · .*/)?.[0]||'Folder backup'
+  interval.innerText=s.match(/Folder backup · (.*)/)?.[1]||''
   unlock.hidden=!/^Local chain verified/.test(s);setup.hidden=!!s;rcpt.innerText=s||'No local chain'
   let h=s.match(/@([\w-]+)\.local:/)
   ack.innerText=unlock.hidden?'':'✓ '+(saved?'Saved '+(h?'on '+h[1]:'locally')+'\n$ a sync status':'Already in a sync chain')
@@ -232,9 +235,9 @@ omni.onsubmit=e=>{e.preventDefault();var raw=qi.value.trim(),v=raw,sh=_sg()[_cs]
 /* Mic starts on entry. "# " marks status. */
 function mup(s){MR=s!='off';micb.textContent=MR?'stop':'mic';mss.textContent=MR?'● '+s:'mic off — tap or space';mdot.style.animation=MR?'mp 1.6s infinite':'none'}
 function mtg(){if(PH){mup(MR?'off':A.recs()?'⚠ another app is recording: it gets silence while you dictate':'listening');return A.hear(MR)}MR^=1;micb.textContent=MR?'stop':'mic';mss.textContent=MR?'warming up…':'mic off — tap or space';mdot.style.animation='none';if(MR&&!MS)msr();fetch('/api/omni',{method:'POST',body:'q=dictate nt '+(MR?'on':'off')}).then(mst)}
-function mls(){fetch('/api/omni',{method:'POST',body:'q=dictate mic'}).then(r=>r.text()).then(t=>{msel.innerHTML='';t.slice(t.indexOf('>')+1).split('\n').forEach(l=>{var p=l.split('\t');if(p[1])msel.add(new Option(p[1],p[0],0,p[2]))})})}
+function mls(){postq('dictate mic').then(t=>{msel.innerHTML='';t.slice(t.indexOf('>')+1).split('\n').forEach(l=>{var p=l.split('\t');if(p[1])msel.add(new Option(p[1],p[0],0,p[2]))})})}
 msel.onchange=()=>{fetch('/api/omni',{method:'POST',body:'q=dictate mic '+msel.value})};
-function mst(){fetch('/api/omni',{method:'POST',body:'q=dictate status'}).then(r=>r.text()).then(t=>{var m=/# ([^\n<]*)/.exec(t);if(m)mup(m[1])})} /* F5 bypasses UI. Stream misses state on reconnect. */
+function mst(){postq('dictate status').then(t=>{var m=/# ([^\n<]*)/.exec(t);if(m)mup(m[1])})} /* F5 bypasses UI. Stream misses state on reconnect. */
 setInterval(()=>{if(!PH&&v_mic.classList.contains('on'))mst()},15000);
 micb.onclick=()=>{go('/mic')};
 addEventListener('keydown',e=>{if(e.key==' '&&v_mic.classList.contains('on')&&!/SELECT|INPUT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();mtg()}});
