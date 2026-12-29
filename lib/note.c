@@ -67,7 +67,7 @@ static int cmd_note(int argc, char **argv) {
 	    int k=raw_key();putchar('\n');
 	    if(k=='t'){task_py("add",gn[i].t);do_archive(gn[i].p);puts("✓ → task");n=load_notes(dir,f);if(i>=n)i=n-1;if(i<0)break;}
 	    else if(k=='d'){do_archive(gn[i].p);puts("✓");n=load_notes(dir,f);if(i>=n)i=n-1;if(i<0)break;}
-	    else if(k=='a'){char buf[B];if(raw_line("  Text: ",buf,B)){note_save(dir,buf);n=load_notes(dir,NULL);printf("✓ [%d]\n",n);}show=0;}
+	    else if(k=='a'){char buf[B];if(raw_line("  Text: ",buf,B)){puts(note_url(note_save(dir,buf),"note"));n=load_notes(dir,NULL);printf("✓ [%d]\n",n);}show=0;}
 	    else if(k=='/'||k=='s'){char q[128];if(raw_line("  Search: ",q,128)){n=load_notes(dir,q);i=0;printf("%d results\n",n);}else show=0;}
 	    else if(k=='k'){if(i>0)i--;else show=0;}
 	    else if(k=='q'||k==3||k==27)break;else if(k=='j')i++;else show=0;}

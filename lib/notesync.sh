@@ -11,7 +11,7 @@ op=${1-};q=
 if [ "$op" = check ];then
  q=-S
  test -w .;test -w "$r";test ! -e "$r/index.lock"
-else commit g;fi
+else exec 9>"$r/save";python3 -c "import fcntl;fcntl.flock(9,2)";commit g;fi
 if peer=$(g config notes.primary);then
  export GIT_SSH_COMMAND="ssh -oBatchMode=yes -oStrictHostKeyChecking=yes -oConnectTimeout=5 -oServerAliveInterval=5 -oServerAliveCountMax=1"
  send(){ $GIT_SSH_COMMAND -nT "$peer" '~/.local/bin/a notesync' "$@"; }
@@ -34,6 +34,6 @@ fi
 rev=$(g rev-parse --short=10 HEAD)
 [ "$result" != Ubuntu ] || result="Ubuntu · $rev"
 z=$(g --no-optional-locks status -s)
-if [ "$z${result##* }" = "$rev" ];then g update-ref refs/confirmed "$rev";echo "$result"
+if [ "$z${result##* }" = "$rev" ];then g update-ref refs/confirmed "$rev";date '+%b %d %H:%M:%S' >"$r/synced";echo "$result"
 elif [ "$op" = check ];then echo 'Master reachable · run a sync'
 else exit 1;fi

@@ -120,7 +120,7 @@ static int cmd_i(int argc, char **argv) { (void)argc; (void)argv;
     struct termios old,raw_t;
     if(isatty(0)){tcgetattr(STDIN_FILENO,&old);raw_t=old;
     raw_t.c_lflag&=~(tcflag_t)(ICANON|ECHO|ISIG);raw_t.c_cc[VMIN]=1;raw_t.c_cc[VTIME]=0;}
-    int bcap=1024,blen=0,sel=0,pnm=-1,rotate=0,cfgmode=0,paste=0,sv=1;char*buf=calloc(1,(size_t)bcap);char prefix[256]="",jstat[96]="",lastwin[16]="",lastidx[8]="",lastpr[192]="",ltl[600]="",lastnote[P]="";time_t lastfire=0;
+    int bcap=1024,blen=0,sel=0,pnm=-1,rotate=0,cfgmode=0,paste=0,sv=1;char*buf=calloc(1,(size_t)bcap);char prefix[256]="",jstat[96]="",lastwin[16]="",lastidx[8]="",lastpr[192]="",ltl[600]="",lastnote[P]="";time_t lastfire=0;int nfd=-1;
     char*draft=NULL;
     init_db();load_cfg();load_sess();
     char models[4][96];char*agents[]={"claude","codex","agy","grok"},*files[]={".claude/settings.json",".codex/config.toml",".gemini/antigravity-cli/settings.json",".grok/config.toml"};
@@ -258,7 +258,9 @@ static int cmd_i(int argc, char **argv) { (void)argc; (void)argv;
 	wc_spawn(wc);
 	char ch;
 	int lw=na&&fresh;  /* live tail ticks only while the receipt is fresh (foreground, ≤3min) — then back to pure block-on-key */
-	if(lw){struct pollfd pf={.fd=0,.events=POLLIN};int pr=poll(&pf,1,500);
+	if(lw||nfd>=0){struct pollfd pf[]={{0,POLLIN,0},{nfd,POLLIN,0}};int pr=poll(pf,2,lw?500:-1);
+	    if(pr>0&&pf[1].revents){char o[96]="sync worker failed";ssize_t z=read(nfd,o,95);if(z>0)o[z]=0;o[strcspn(o,"\n")]=0;close(nfd);nfd=-1;
+		if(*lastnote)strcpy(jstat,o);act="sync";clock_gettime(CLOCK_MONOTONIC,&tk);continue;}
 	    if(pr==0){char q2[512];snprintf(q2,512,"tmux capturep -pt %s -S -40 2>/dev/null|awk '/[a-z]/&&!/tokens|bypass/{gsub(/^ +| +$/,\"\");if($0!=\"\")L[++i]=$0}END{for(j=i>1?i-1:1;j<=i;j++)print L[j]}'",lastwin);
 		pcmd(q2,ltl,(int)sizeof ltl);act="live";
 		clock_gettime(CLOCK_MONOTONIC,&tk);continue;} if(pr<0)break;}
@@ -311,7 +313,9 @@ static int cmd_i(int argc, char **argv) { (void)argc; (void)argv;
 	    if(ta==4){draft=strdup(buf);buf[0]=0;blen=sel=0;cfgmode=1;continue;}
 	    if(ta==1||ta==2){mkdirp(rdir);
 		if(ta==1)snprintf(lastnote,P,"%s",note_save(rdir,buf));else{task_py("add",buf);snprintf(lastnote,P,"%s/tasks.txt",SROOT);}SNIP;
-		snprintf(jstat,sizeof jstat,"✓ %s saved",ta==1?"note":"task");
+		snprintf(jstat,sizeof jstat,"✓ %s saved%s",ta==1?"note":"task",ta==1?" · syncing…":"");
+		int np[2];if(ta==1&&!pipe(np)){if(!bg()){const char*u=note_url(lastnote,"note");_exit(write(np[1],u,strlen(u))<0);}  /* setsid child: quitting a i never stops the sync */
+		    close(np[1]);if(nfd>=0)close(nfd);nfd=np[0];}
 		lastwin[0]=0;buf[0]=0;blen=0;sel=-1;continue;}
 	    if(ta==3){char u[B*3];int l=snprintf(u,sizeof u,"https://google.com/search?q=");
 		for(int k=0;k<blen&&l<(int)sizeof u-4;k++){unsigned char c2=(unsigned char)buf[k];

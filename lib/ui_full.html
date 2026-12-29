@@ -68,7 +68,7 @@ __MI__
 <div id=v_note class=v style="align-items:center;flex-flow:column-reverse">
   <form id=nf style="display:grid;gap:10px">
     <div id=dw style="display:none;flex-flow:column;gap:10px;align-items:center"><canvas id=dcv width=128 height=64 style="width:min(512px,90vw);image-rendering:pixelated;background:#fff;touch-action:none;cursor:crosshair"></canvas><div style="display:flex;gap:10px;width:100%"><button class=b type=button id=dsb onclick="dcv.toBlob(b=>nsave(b))" style=flex:1></button><button class=b type=button onclick="dclr()">clear</button></div></div>
-    <button type=button class=f id=nr onclick=notes(nr.retry) style="padding:9px;font-size:15px"></button>
+    <button type=button class=f id=nr onclick=notes(1) style="padding:9px;font-size:15px"></button>
     <textarea id=nc autofocus rows=1 placeholder="Note · Enter to save" class=f style="min-width:0;font-size:16px;padding:22px;resize:none;overflow:hidden" oninput=fit(this) onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();nf.requestSubmit()}"></textarea>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <button class=b type=submit style="flex:1">save</button>
@@ -105,34 +105,35 @@ var w=1000-Date.now()%1000;_ckTg=now()+w;setTimeout(_ck,Math.max(0,w-8));}_ck();
 function show(p){ixbox.close();let i=p=="#reach"?0:G.findIndex(d=>"#"+d.id==p);if(i>=0)p="#settings";if(p==='#mic')p='/mic';if(!views[p])p='/';pms.hidden=p==='#profile'||p==='/term';for(var k in views)window[views[k]].classList.toggle('on',k===p);if(p==='/term'){if(!tif.src)tif.src='/op';setTimeout(()=>{try{tif.contentWindow.focus()}catch{}},50)}if(p==='/note'){setTimeout(()=>nc.focus());notes();}if(p==='#profile')postq('profile htmlbody').then(t=>{const i=t.indexOf('<!doctype'),j=t.lastIndexOf('</pre>');v_profile.srcdoc=i<0?t:t.slice(i,j>i?j:t.length)});inCfg=p=='#settings';if(inCfg){MI=Math.max(0,i);mq.value='';mr('search');mq.focus();mt('')}if(p==='/mic'){mif.src||mdv(mdev.value);PH||(mls(),MS||msr());MR?mst():mtg()}if(p==='/'){qi.oninput();v_tasks.src='/tasks'}}
 function arcn(f,el){fetch('/api/note/archive',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({f:f})});el.parentElement.remove();}
 onpopstate=()=>show(location.hash||location.pathname);
-async function notes(retry=false){
+async function notes(e){
  let t=now(),o=v_note.matches('.on')?ns:qo,f=o.textContent.match(/Local file · .*\/(\S+)/)?.[1]
- if(!f&&o==qo)return;if(nr.disabled)return nr.again=1
- nr.t=t;nr.disabled=retry;nr.textContent=retry?'Retrying sync…':'Checking master…';_pm(t,'Notes')
+ if(!f&&o==qo)return;if(nr.busy)return nr.again=1
+ clearTimeout(nr.i);nr.busy=1;if(e){nr.textContent='Syncing…';_pm(t,'Sync')}
  try{
-  let h=await(await fetch('/note-list')).text()
-  if(t!=nr.t)return
-  nl.innerHTML=h
-  let a=[...nl.querySelectorAll('.nx')],k=a.map(e=>e.getAttribute('onclick').split("'")[1])
-  if(f)k.push(f)
-  let [s,p,u,m,r,...v]=(await postq('nproof '+(retry?1:0)+' '+k.join(' '))).replace(/<[^>]*>/g,'').trim().split('\n')
-  if(t!=nr.t)return
+  let h,q,k,z=document.createElement('div')
+  do{
+   h=await(await fetch('/note-list')).text();z.innerHTML=h;if(!nl.innerHTML)nl.innerHTML=h
+   k=[...z.querySelectorAll('.nx')].map(e=>e.getAttribute('onclick').split("'")[1])
+   q=(await postq('nproof '+k.join(' ')+' '+(f||''))).replace(/<[^>]*>/g,'').trim().split('\n')
+  }while(q[5]!=nr.r&&(nr.r=q[5]))
+  let [s,p,u,m,l,r,...v]=q
   let ok=/ · [a-f\d]{10}$/.test(s),color=y=>y?'#8fd':'#fc6',ssh=u?'SSH · ':''
   let tag=f=>v.includes(f)?ok?'✓ '+ssh+s.split(' ·')[0]:'✓ Last sync':'Local · unconfirmed'
-  nr.hidden=!r;nr.retry=!ok;nr.style.color=color(ok)
-  nr.textContent=(ok?'✓ '+ssh+s+' ↻':'Retry sync · '+ssh+s.slice(0,100))+took(t)
+  nr.hidden=!r;nr.style.color=color(ok)
+  nr.textContent='Sync now ↻ '+(ok?'✓ ':'')+ssh+s.slice(0,100)+' · last sync '+(l||'never')+took(t)
   let to=n=>(u?'\nSSH target · '+(m.startsWith(u+':/')?m+'/'+n:u):'')+(/^a-gdrive/.test(m)?'\nDrive index · '+m:'')
-  if(r)a.forEach((e,i)=>{let n=k[i],d=document.createElement('details')
-   d.innerHTML='<summary>';d.firstChild.textContent=tag(n)+' · Paths';d.style.color=color(v.includes(n))
-   d.append('Local · '+p+'/'+n+to(n));e.parentNode.append(d)})
+  if(nr.k!=(nr.k=h+ok+v)){
+   if(r)z.querySelectorAll('.nx').forEach((e,i)=>{let n=k[i],d=document.createElement('details')
+    d.innerHTML='<summary>';d.firstChild.textContent=tag(n)+' · Paths';d.style.color=color(v.includes(n))
+    d.append('Local · '+p+'/'+n+to(n));e.parentNode.append(d)})
+   nl.replaceChildren(...z.childNodes)}
   if(f&&o.textContent.includes(f)){
    let y=v.includes(f)
    o.style.color=color(y);o.firstElementChild?.remove()
    o.textContent=tag(f)+(y&&ok?' · '+s.slice(-10):'')+'\n'+o.textContent.split('\n')[1]+to(f)
-   if(!ok&&o==qo)o.prepend(Object.assign(nr.cloneNode(true),{id:'',disabled:false}))}
-  if(!ok&&r&&!nr.wait){nr.wait=1;postq('sync wait '+r).catch(()=>'').then(x=>{nr.wait=0;if(x.includes('changed'))notes()})}
- }catch{nr.hidden=false;nr.textContent='Cannot reach a · Recheck ↻'}
- nr.disabled=false;if(nr.again){nr.again=0;notes()}
+   if(!ok&&o==qo)o.prepend(Object.assign(nr.cloneNode(true),{id:''}))}
+ }catch{nr.hidden=false;nr.textContent='Cannot reach a · Sync now ↻'}
+ nr.busy=0;if(nr.again){nr.again=0;notes()}else if(!document.hidden)nr.i=setTimeout(notes,1e4)
 }
 for(let e of ['focus','online','offline'])addEventListener(e,()=>notes())
 async function nsave(c,o=ns){
@@ -144,7 +145,7 @@ async function nsave(c,o=ns){
   s=await r.text()
   if(r.ok){let i=o==ns?nc:qi;if(b)dclr();else if(i.value.trim()==c){i.value='';i.style.height='auto'}}
  }catch{}
- o.busy=false;o.style.color=s[0]=='✓'?'#8fd':'#fc6';o.textContent=s+took(t);notes(s.startsWith('Saved locally. Master'))
+ o.busy=false;o.style.color=s[0]=='✓'?'#8fd':'#fc6';o.textContent=s+took(t);notes()
 }
 function fit(i){i.style.height='auto';i.style.height=i.scrollHeight+'px'}
 nf.onsubmit=e=>{e.preventDefault();nsave(nc.value.trim())}
