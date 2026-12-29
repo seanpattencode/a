@@ -129,7 +129,7 @@ static int cmd_update(int argc, char **argv) { AB;
             if(!access("/data/data/com.termux",F_OK)){char td[P];snprintf(td,P,"%s/.tmp",HOME);mkdirp(td);
                 snprintf(c,B,"tmux set-environment -g CLAUDE_CODE_TMPDIR '%s' 2>/dev/null",td);(void)!system(c);}}
         snprintf(c,B,"'%s/a' update cache",DDIR);(void)!system(c);
-        ensure_adata();sync_repo();
+        ensure_adata();
         {char ld[P];snprintf(ld,P,"%s/git/login",AROOT);mkdirp(ld);
          char t[64];pcmd("rclone listremotes 2>/dev/null|grep a-gdrive|head -1",t,64);
          if(t[0]&&t[0]!='\n'){struct timespec ts;clock_gettime(CLOCK_REALTIME,&ts);struct tm*tm=localtime(&ts.tv_sec);char tf[32];strftime(tf,32,"%Y%m%dT%H%M%S",tm);
@@ -138,7 +138,6 @@ static int cmd_update(int argc, char **argv) { AB;
           for(int i=np-1;i>=0;i--)if(strstr(ps[i],"rclone_")&&strstr(ps[i],".conf")){lp=ps[i];break;}
           if(lp){snprintf(c,B,"mkdir -p ~/.config/rclone&&cp '%s' ~/.config/rclone/rclone.conf",lp);(void)!system(c);}}}
         bg_backup_jsonl();_exit(0);}}
-    hub_load();if(!hub_find("sync")){hub_t j={.en=1,.n="sync",.s="6:00",.p="a sync"};strcpy(j.d,DEV);hub_save(&j);hub_timer(&j,1);}
     if(sub&&!strcmp(sub,"all")){puts("\n--- Broadcasting to SSH hosts ---");snprintf(c,B,"'%s/a' ssh all 'a update'",DDIR);(void)!system(c);}
     return 0;
 }

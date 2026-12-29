@@ -50,14 +50,19 @@ static int ssh_key(const char*name,char*host,char*id){
     snprintf(id,64,!strncmp(k,"id_",3)?"%s":"a-%s",k);
     snprintf(tag,B,"ssh-keygen -y -P '' -f ~/.ssh/%s",id);
     return !pcmd(tag,text,B)&&sscanf(text,"ssh-ed25519 %68s",v)==1&&!strcmp(b,v)?1:-1;}
+static int daily(void){
+  char p[P];snprintf(p,P,"%s/hub/primary-%s.txt",SROOT,DEV);
+  kvs_t k=kvfile(p);const char*v=kvget(&k,"Enabled");return v&&*v=='t';}
 static int pick_primary(int has,char*role){
-  const char*m[]={"Create a new sync chain","Connect to an existing chain",role,"Show decrypted index","Sync now"},
+  int on=daily();
+  const char*m[]={"Create a new sync chain","Connect to an existing chain",role,"Show decrypted index","Sync now","Back up now",on?"Backup daily 03:00 · Turn off":"Backup off · Enable daily 03:00"},
     *w[]={"This computer","Another (create there first)"};char s[48]="";
   raw_set(&raw_orig,ISIG);
-  int q=m_pick("Sync ",m+(has?2:0),has?3:2,s,48);
+  int q=m_pick("Sync ",m+(has?2:0),has?5:2,s,48);
   if(q>0&&!strcmp(s,*m))q=m_pick("Primary accepts all edits ",w,2,s,48);
   raw_exit();
   if(q<1)return -3;
+  if(!strcmp(s,m[5])||!strcmp(s,m[6])){execlp("a","a","backup",!strcmp(s,m[5])?NULL:on?"off":"daily",NULL);exit(1);}
   if(!strcmp(s,m[1])||!strcmp(s,w[1])){bg_exec(OPENER,"http://localhost:1111/webrtc?join");return -3;}
   return !strcmp(s,*w)?1:!strcmp(s,m[3])?0:!strcmp(s,m[4])?Pull:-1;}
 static int ssh_index(const char*line,void*buf,size_t*n,int save){
@@ -80,27 +85,33 @@ static const char*ssh_scope(const char*ip){/* lan if RFC1918, else wan */
 static int ssh_pre(char*c,int sz,const char*pw,const char*opts,const char*port,const char*hp){
     int n=0;if(pw&&pw[0])n=snprintf(c,(size_t)sz,"sshpass -p '%s' ",pw);
     return n+snprintf(c+n,(size_t)(sz-n),"ssh" SMUX " %s -p %s '%s'",opts,port,hp);}
+static void ssh_change(char*f,char*d){
+    static int locked;
+    if(SH==primary&&!locked){if(doclock())exit(1);locked=1;}
+    if(d)writef(f,d);else if(unlink(f))exit(1);
+    char p[P];snprintf(p,P,"%s/i_cache.txt",DDIR);unlink(p);
+    if(SH==primary)puts(doclog(f));}
 static void ssh_savex(const char*dir,const char*n,const char*h,const char*pw,const char*k,const char*v){
     char f[P],d[B];snprintf(f,P,"%s/%s.txt",dir,n);
     int l=snprintf(d,B,"Name: %s\nHost: %s\n",n,h);
     if(pw&&pw[0])l+=snprintf(d+l,(size_t)(B-l),"Password: %s\n",pw);
     if(k&&v&&v[0])snprintf(d+l,(size_t)(B-l),"%s: %s\n",k,v);
-    writef(f,d);snprintf(d,P,"%s/i_cache.txt",DDIR);unlink(d);
-    if(SH==primary){if(!doclock())puts(doclog(f));return;}
-    char g[B];snprintf(g,B,"flock /tmp/.a_git.lock sh -c \"cd %s;git add ssh/%s.txt&&git commit -qm ssh:%s&&git push -q\" 2>/dev/null &",SROOT,n,n);(void)!system(g);}
+    ssh_change(f,d);}
 typedef struct{char name[128],host[256],pw[256],jump[256],jpw[256],fb[128],hint[256],path[P];}host_t;
 static int ssh_num(const char*s){return s[strspn(s,"0123456789")]?-1:atoi(s);}
 static int ssh_idx(const char*a,const host_t*H,int nh){
     for(int i=0;i<nh;i++)if(!strcasecmp(H[i].name,a))return i;return ssh_num(a);}
 static int cmd_ssh(int argc,char**argv){
     AB;
-    char dir[P];snprintf(dir,P,"%s/ssh",argc>3&&!strcmp(argv[2],"--legacy")?SROOT:SH);mkdirp(dir);
+    char dir[P];snprintf(dir,P,"%s/ssh",argc>3&&!strcmp(argv[2],"--legacy")?SROOT:SH);
+    if(argc==3&&!strcmp(argv[2],"--dir")){puts(dir);return 0;}
+    mkdirp(dir);
     host_t H[32]={0};int nh=0;
-    char paths[32][P];int np=listdir(dir,paths,32);
+    char paths[64][P];int np=listdir(dir,paths,64);
     for(int i=np-1;i>=0&&nh<32;i--){
 	kvs_t kv=kvfile(paths[i]);const char*n=kvget(&kv,"Name");if(!n)continue;
 	int dup=0;for(int j=0;j<nh;j++)if(!strcmp(H[j].name,n)){dup=1;break;}
-	if(dup){do_archive(paths[i]);continue;}
+	if(dup)continue;
 	snprintf(H[nh].name,128,"%s",n);
 	#define FIELD(f,k) {const char*v=kvget(&kv,k);if(v)snprintf(H[nh].f,sizeof H[nh].f,"%s",v);}
 	FIELD(host,"Host") FIELD(pw,"Password") FIELD(jump,"Jump") FIELD(jpw,"JumpPw")
@@ -221,13 +232,13 @@ static int cmd_ssh(int argc,char**argv){
 	const char*epw=NULL;for(int i=0;i<nh;i++)if(!strcmp(H[i].name,nm)){epw=H[i].pw;break;}
 	ssh_savex(dir,nm,h,epw,"OS",os);printf("✓ %s %s [%s]\n",nm,h,os);return 0;}
     if(!strcmp(sub,"rm")&&argc>3){int x=ssh_idx(argv[3],H,nh);
-	if(x>=0&&x<nh){unlink(H[x].path);printf("✓ rm %s\n",H[x].name);}return 0;}
+	if(x>=0&&x<nh){ssh_change(H[x].path,0);printf("✓ rm %s\n",H[x].name);}return 0;}
     if(!strcmp(sub,"pw")&&argc>3){int x=ssh_idx(argv[3],H,nh);
 	if(x>=0&&x<nh){char pw[256];printf("Password for %s: ",H[x].name);
 	    if(fgets(pw,256,stdin)){pw[strcspn(pw,"\n")]=0;ssh_savex(dir,H[x].name,H[x].host,pw,0,0);printf("✓ %s\n",H[x].name);}}return 0;}
     if((!strcmp(sub,"mv")||!strcmp(sub,"rename"))&&argc>4){
 	const char*old=argv[3],*nn=argv[4];int x=ssh_idx(old,H,nh);
-	if(x>=0&&x<nh){unlink(H[x].path);
+	if(x>=0&&x<nh){ssh_change(H[x].path,0);
 	    ssh_savex(dir,nn,H[x].host,H[x].pw,0,0);printf("✓ %s -> %s\n",H[x].name,nn);}return 0;}
     if(!strcmp(sub,"info")||!strcmp(sub,"i")){
 	for(int i=0;i<nh;i++){char hp[256],port[8];ssh_parse(H[i].host,hp,port);

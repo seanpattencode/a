@@ -1,0 +1,3 @@
+<script>onchange=e=>parent._pm(e.timeStamp+performance.timeOrigin-parent.performance.timeOrigin,'Sync');new ResizeObserver(()=>frameElement.height=document.body.offsetHeight+6).observe(document.body);async function test(k){if(route.disabled)return;let o=k?report:msg,s=performance.now(),t=token.value.trim(),a=key.value.trim();route.disabled=true;o.value='Checking…';if(k)token.value=key.value=''
+try{o.value=k=='drive'&&(a||t)?await google(t,a):(await parent.checkCmd(k)).replace(/<[^>]+>|\d+us/g,'').trim()||'Unavailable'}catch(e){o.value=e.message?'Network error.':e}
+route.disabled=false;o.value+=' · '+(performance.now()-s).toFixed(1)+' ms'}</script>

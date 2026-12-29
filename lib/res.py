@@ -23,7 +23,10 @@ MF = "".join(f" --{k} {C[k]}" for k in ("model", "effort") if C.get(k)) if C.get
 RESUME = {"claude": f"claude --dangerously-skip-permissions{MF} --resume %s; exec bash",
           "codex": "codex resume --last; exec bash", "agy": "agy --dangerously-skip-permissions -c; exec bash",
           "grok": "grok --always-approve --continue; exec bash"}
-HOST = f"{GIT}/ssh/%s.txt"
+DG = HOME + "/a/adata/primary/git"
+try: roots = open(DG+"/.source").read()
+except OSError: roots = ""
+HOST = (DG if roots[:1]!='T' and 'S' in roots else GIT)+"/ssh/%s.txt"
 
 
 LINUX = os.path.isdir("/proc")

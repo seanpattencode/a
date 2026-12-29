@@ -63,6 +63,7 @@ static void gen_icache(void){
     if(d){while((e=readdir(d))){if(e->d_name[0]=='.'||e->d_name[0]=='_')continue;
         char nm[64];snprintf(nm,64,"%s",e->d_name);char*dot=strrchr(nm,'.');
         if(si&&(!dot||(strcmp(dot,".py")&&strcmp(dot,".c")&&strcmp(dot,".sh")&&strcmp(dot,".html"))))continue;
+        if(si==2){char q[P];snprintf(q,P,"%s/lib/%s",SDIR,e->d_name);if(fexists(q))continue;}
         const char*tg=!si&&dot&&!strcmp(dot,".html")?"page":sl[si];if(si!=1&&dot)*dot=0;
         d4(md,e->d_name,tg,ds);fprintf(f,"%s\t%s\n",nm,ds);}closedir(d);}}
     {char zd[P];snprintf(zd,P,"%s/z/lib",HOME);DIR*d=opendir(zd);struct dirent*e; /* z tools compete in the selector: rows fire `a cmd z <t>` (Sean 2026-10-30) */

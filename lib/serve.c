@@ -82,7 +82,7 @@ static void html_gen(void){
 	char o[640];int ol=!strcasecmp(dln,"homebox")&&hbr[0]
 	  ?snprintf(o,640,"<option value=\"%s\">%s → %s</option>",dln,dln,hbr)
 	  :snprintf(o,640,"<option>%s</option>",dln);EMIT(o,ol)}if(df)pclose(df);opts=shlen-first;}
-    else if(!strncmp(p,"__MI__",6)){p+=6;snprintf(tf,P,"%s/aext/migrate.html",HOME);char*h=readf(tf,0);
+    else if(!strncmp(p,"__MI__",6)){p+=6;snprintf(tf,P,"%s/lib/migrate.html",SDIR);char*h=readf(tf,0);
       if(h){EMIT(h,(int)strlen(h))free(h);}}
     else if(!strncmp(p,"__MODELS__",10)){p+=10;char mc[P];snprintf(mc,P,"python3 '%s/lib/models.py'",SDIR);pcmd(mc,smdl,8192);EMIT(smdl,(int)strlen(smdl))}
     else{EMIT(p,1)p++;}
@@ -352,7 +352,7 @@ static void handle(int c){
 	    if(!strcmp(b,"status"))chain(-1,&m);
 	    else if(!strcmp(b,"create")){if(!chain(1,&m)||errno==EEXIST)chain(-1,&m);}
 	    else if(rmt||!(strstr(req,"\nOrigin: http://localhost:")||strstr(req,"\nOrigin: http://127.0.0.1:")))m=*b=='m'?"!Open Settings on localhost":"Edit on localhost only";
-	    else if(*b=='m'&&(n==1||(n==2&&strchr("DNSPdnspLGR",b[1])))){
+	    else if(*b=='m'&&(n==1||(n==2&&strchr("DNSPdnspLGRBAO",b[1])))){
 	      setenv("A_SDIR",SDIR,1);char cmd[32];sprintf(cmd,"a migrate table %.1s",b+1);signal(SIGCHLD,SIG_DFL);
 	      *b='!';m=pcmd(cmd,b+1,B)?"!Migration failed. Check backup and files.":b;roots();}
 	    else if(*b=='+'&&n>=73){m=b+1;chain(n-1,&m);}
@@ -859,7 +859,7 @@ static int cmd_ui(int c,char**v){  /* cygwin: lib/ui is python (hangs there): re
     if(!strcmp(o,"on"))ui_logon(1);
     return puts("\xe2\x9c\x93 http://localhost:1111 (stop: a ui off)")<0;}
 static int cmd_serve(int argc,char**argv){perf_disarm();signal(SIGPIPE,SIG_IGN);signal(SIGCHLD,SIG_IGN);
-    {const char*op=getenv("PATH");if(!op)op="";char np[P];snprintf(np,P,"%s/.local/bin:/opt/homebrew/bin:/usr/local/bin:%s",HOME,op);setenv("PATH",np,1);}
+    {const char*op=getenv("PATH");if(!op)op="";char np[B];snprintf(np,B,"%s/.local/bin:/opt/homebrew/bin:/usr/local/bin:%s",HOME,op);setenv("PATH",np,1);}
     int port=argc>2?atoi(argv[2]):1111;
     int fd=socket(AF_INET,SOCK_STREAM,0);fcntl(fd,F_SETFD,FD_CLOEXEC);
     setsockopt(fd,SOL_SOCKET,SO_REUSEADDR,&(int){1},4);

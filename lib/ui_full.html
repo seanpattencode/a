@@ -17,6 +17,19 @@
 </div>
 <iframe id=v_tasks class=v style="width:100%;border:0"></iframe>
 <iframe id=v_profile class=v style="width:100%;border:0;background:#000"></iframe><div id=v_model class=v style="color:#fff;width:min(92vw,560px);margin:auto;overflow:auto"><h2>Sync</h2>
+<details class=f id=reach style="flex:none;padding:9px"><summary>Sync availability</summary><iframe title=Checks id=checks style="width:100%;border:0"></iframe></details><script>addEventListener('DOMContentLoaded',()=>{moves.before(setup);chain.onclick=()=>{locs.hidden=false;reach.open=true;reach.scrollIntoView()}})
+var checkCmd=k=>fetch('/api/omni',{method:'POST',body:'q=reach '+k}).then(r=>r.text())
+reach.ontoggle=async()=>{if(!checks.srcdoc){let t=performance.now();checks.onload=()=>_pm(t,'Checks');checks.srcdoc=isSecureContext&&(await checkCmd('ui')).split('<!--sync-->')[1]||'Open on localhost.'}}
+function mt(k,s){
+ if(moves.t||ws?.readyState!=1)return
+ if(k&&!'RBAO'.includes(k)&&!confirm(k=='G'?'Verify and move Notes to encrypted Drive?':k=='L'?'Verify Drive and move Notes to Ubuntu?':s+(k==k.toLowerCase()?' → a-git if identical? Edits may go to GitHub.':(k=='S'?' · Back up locally':' · Verify Drive backup')+' and save in local Git?')))return
+ moves.t=performance.now();result.innerText='Checking…';ws.send('m'+k)}
+function mres(s){
+ let [a,b]=s.split('\n')
+ if(b)stores.innerHTML='<table><tr><th>Data<th>Master<th>On Drive'+b
+ result.innerText=(a||'Checked')+' · '+(performance.now()-moves.t).toFixed(3)+' ms';moves.t=0
+ if(a&&ws.readyState==1){ct=performance.now();ws.send('status')}}
+</script>
 __MI__
 <output id=rcpt class=f style="padding:9px;margin:0 0 8px;background:#13171b;overflow-wrap:anywhere;font:13px monospace">Checking…</output>
 <div id=unlock hidden><div id=notice></div><button class=pg onclick="op(event,'pull')">Sync now</button><button class=pg onclick="op(event,'edit')">View / edit index.txt</button><button class=pg onclick="location='/webrtc?add'">Add device</button></div>
@@ -62,7 +75,7 @@ ckt.textContent=(h%12||12)+':'+_ckP(d.getMinutes())+':'+_ckP(d.getSeconds())+' '
 ckd.textContent=d.toDateString().slice(0,3)+' '+d.getFullYear()+'-'+_ckP(d.getMonth()+1)+'-'+_ckP(d.getDate());
 ckl.textContent='transition +'+late.toFixed(3)+'ms · clock step '+_ckQ.toFixed(3)+'ms'+(on?'':' · bg untimed');
 var w=1000-Date.now()%1000;_ckTg=now()+w;setTimeout(_ck,Math.max(0,w-8));}_ck();
-function show(p){ixbox.close();if(p==='#mic')p='/mic';if(!views[p])p='/';pms.hidden=p==='#profile'||p==='/term';for(var k in views)window[views[k]].classList.toggle('on',k===p);if(p==='/term'){if(!tif.src)tif.src='/op';setTimeout(()=>{try{tif.contentWindow.focus()}catch{}},50)}if(p==='/note'){setTimeout(()=>nc.focus());notes();}if(p==='#profile')fetch('/api/omni',{method:'POST',body:'q=profile htmlbody'}).then(r=>r.text()).then(t=>{const i=t.indexOf('<!doctype'),j=t.lastIndexOf('</pre>');v_profile.srcdoc=i<0?t:t.slice(i,j>i?j:t.length)});if(p=='#model'){mq.focus();window.moves&&mt('')}if(p==='/mic'){mif.src||mdv(mdev.value);PH||(mls(),MS||msr());MR?mst():mtg()}if(p==='/'){qi.oninput();v_tasks.src='/tasks'}}
+function show(p){ixbox.close();if(p==='#mic')p='/mic';if(!views[p])p='/';pms.hidden=p==='#profile'||p==='/term';for(var k in views)window[views[k]].classList.toggle('on',k===p);if(p==='/term'){if(!tif.src)tif.src='/op';setTimeout(()=>{try{tif.contentWindow.focus()}catch{}},50)}if(p==='/note'){setTimeout(()=>nc.focus());notes();}if(p==='#profile')fetch('/api/omni',{method:'POST',body:'q=profile htmlbody'}).then(r=>r.text()).then(t=>{const i=t.indexOf('<!doctype'),j=t.lastIndexOf('</pre>');v_profile.srcdoc=i<0?t:t.slice(i,j>i?j:t.length)});if(p=='#model'){mq.focus();mt('')}if(p==='/mic'){mif.src||mdv(mdev.value);PH||(mls(),MS||msr());MR?mst():mtg()}if(p==='/'){qi.oninput();v_tasks.src='/tasks'}}
 function arcn(f,el){fetch('/api/note/archive',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({f:f})});el.parentElement.remove();}
 onpopstate=()=>show(location.hash||location.pathname);
 async function notes(){
@@ -107,7 +120,7 @@ function op(e,m){ct=e.timeStamp;saved&&rcpt.firstElementChild?.remove();saved=0;
 function prepare(){if(ixbox.open)return;mdl('')
  ct=now();if(ws?.readyState<2)return ws.readyState&&ws.send('status')
  ws=new WebSocket('/chain')
- ws.onopen=()=>location.hash=='#model'&&window.moves&&mt('')
+ ws.onopen=()=>location.hash=='#model'&&mt('')
  ws.onmessage=({data:s})=>{
   if(s[0]=='!')return mres(s.slice(1))
   notice.innerText='';ix.readOnly=0
@@ -115,11 +128,12 @@ function prepare(){if(ixbox.open)return;mdl('')
   if(s=='Saved'){ixbox.close();saved=1;v_model.scrollTop=0;return ws.send('status')}
   if(ixbox.open){ixerr.innerText=s;return _pm(ct,'Save')}
   if(/^Primary unavailable/.test(s)){notice.innerText=s;return _pm(ct,'Sync')}
+  interval.innerText=s.match(/Folder backup · .*/)?.[0]||''
   unlock.hidden=!/^Local chain verified/.test(s);setup.hidden=!!s;rcpt.innerText=s||'No local chain'
   let h=s.match(/@([\w-]+)\.local:/)
   if(!unlock.hidden)rcpt.insertAdjacentHTML('afterbegin',saved?`<b style="display:block;background:#7eb;color:#021;font-size:24px;padding:9px;margin:0 0 5px">✓ Saved ${h?'on '+h[1]:'locally'}</b>$ a sync status<br>`:'<b style="display:block;color:#7eb;font-size:20px">✓ Already in a sync chain</b>')
   location.hash=='#model'&&_pm(ct,'Sync')}
- ws.onclose=()=>{if(window.moves)mres('Disconnected.');unlock.hidden=setup.hidden=true;ixerr.innerText=rcpt.innerText='Server unavailable'}}
+ ws.onclose=()=>{mres('Disconnected.');unlock.hidden=setup.hidden=true;ixerr.innerText=rcpt.innerText='Server unavailable'}}
 addEventListener('pointerdown',e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey)return;
   let t=e.target.closest(_act);if(!t||e.target.closest(_in))return;
   if(t.matches('#v_model button')){t.onclick?.(e);t.focus();return _pm(e.timeStamp,'Sync')}

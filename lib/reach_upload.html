@@ -1,0 +1,4 @@
+<script>async function google(t,k){let p='drive/v3/files',headers={},b=crypto.randomUUID()
+async function call(f,method='GET',body){let r=await fetch('https://www.googleapis.com/'+f,{method,headers,body,signal:AbortSignal.timeout(15000)});if(!r.ok&&(headers.Authorization||![401,404].includes(r.status)))throw 'Google '+r.status+'. Check '+(headers.Authorization?method+' access.':'API key.');return r.text()}
+if(k){headers['X-Goog-Api-Key']=k;await call(p+'/root?fields=kind')}if(!t)throw 'Enter an OAuth token.';headers.Authorization='Bearer '+t;let f=p+'/'+JSON.parse(await call('upload/'+p+'?uploadType=media','POST',b)).id
+try{if(await call(f+'?alt=media')!=b)throw 'Readback differs'}finally{await call(f,'DELETE')}return 'Drive matched. File deleted.'}</script><!--sync-->

@@ -71,7 +71,7 @@ static int chain(int op,char**out){
   if(op<0){
     char*extra=readf("storage.txt",0);
     sscanf(line,"primary=%*[^@]@%25[a-zA-Z0-9_-]",role+9);
-    snprintf(t,B,"%s · %zu bytes\n\nPrimary (authoritative)\n%.*s\n%s\n\nDocs · %s\n%s/adocs\nPrompts · %s\n%s/common/prompts\nNotes %s/notes\nSSH %s/ssh\n%s\nIndex\n%s/%s\n\nKey file\n%s/%s\n\nEncryption\nXSalsa20-Poly1305 · 256-bit · libsodium",ok?"Local chain verified":"Verification failed",n,(int)hdr-9,home||remote?line+8:"Unassigned",home?"Other devices sync here.":remote?"Local copy. Edits go to the primary.":"Local only.",label('D'),DOC,label('P'),PR,NT,SH,extra?extra:"Backup · none recorded\n",DDIR,p,DDIR,k);free(extra);
+    snprintf(t,B,"%s · %zu bytes\n\nPrimary (authoritative)\n%.*s\n%s\n\nDocs · %s\n%s/adocs\nPrompts · %s\n%s/common/prompts\nNotes %s/notes\nSSH %s/ssh\nFolder backup · %s\n%s\nIndex\n%s/%s\n\nKey file\n%s/%s\n\nEncryption\nXSalsa20-Poly1305 · 256-bit · libsodium",ok?"Local chain verified":"Verification failed",n,(int)hdr-9,home||remote?line+8:"Unassigned",home?"Other devices sync here.":remote?"Local copy. Edits go to the primary.":"Local only.",label('D'),DOC,label('P'),PR,NT,SH,daily()?"daily 03:00":"off",extra?extra:"Backup · none recorded\n",DDIR,p,DDIR,k);free(extra);
     *out=key||fexists("chain")?t:"";r=!ok&&**out;}
   if(op==Pack){memcpy(txt,key,32);memcpy(txt+32,b,n);r=(int)n+32;}
   if(!op){*out="";r=fwrite(data,1,n-40,stdout)!=n-40;}

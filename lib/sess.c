@@ -133,7 +133,7 @@ static int cmd_i(int argc, char **argv) { (void)argc; (void)argv;
     struct timespec tk=T0; const char*act="render";
     /* regen when any source newer (>= = same-second; %.0s eats SROOT); tty checks after frame 1 */
     #define ISTALE {struct stat c,s;char q[P];const char*F[]={"%s/bookmarks.txt","%s/ssh","%s/workspace/cmds","%s/workspace/projects","%.0s%s/.local/share/applications","%.0s/usr/share/applications","%.0s%s/z/lib"};\
-	if(!stat(cache,&c))for(int i=0;i<7;i++){snprintf(q,P,F[i],SROOT,HOME);if(!stat(q,&s)&&s.st_mtime>=c.st_mtime){unlink(cache);goto bld;}}}
+	if(!stat(cache,&c))for(int i=0;i<7;i++){snprintf(q,P,F[i],i==1?SH:SROOT,HOME);if(!stat(q,&s)&&s.st_mtime>=c.st_mtime){unlink(cache);goto bld;}}}
     if(!isatty(0))ISTALE
     bld:n=nfq=0;  /* detached regen lands after our read: mtime flip re-enters, typed buf survives */
     {static char*rd[3];char*F[]={cache,fc,wc},*p,*e,*c;size_t l;
@@ -310,7 +310,7 @@ static int cmd_i(int argc, char **argv) { (void)argc; (void)argv;
 	if(do_pick&&!cfgmode&&!prefix[0]&&blen&&sel<vo){int ta=sel?sel:tgt;
 	    if(ta==4){draft=strdup(buf);buf[0]=0;blen=sel=0;cfgmode=1;continue;}
 	    if(ta==1||ta==2){mkdirp(rdir);
-		if(ta==1)snprintf(lastnote,P,"%s",note_save(rdir,buf));else{task_py("add",buf);snprintf(lastnote,P,"%s/tasks.txt",SROOT);}if(ta==2||NT==SROOT)sync_bg();SNIP;
+		if(ta==1)snprintf(lastnote,P,"%s",note_save(rdir,buf));else{task_py("add",buf);snprintf(lastnote,P,"%s/tasks.txt",SROOT);}SNIP;
 		snprintf(jstat,sizeof jstat,"✓ %s saved",ta==1?"note":"task");
 		lastwin[0]=0;buf[0]=0;blen=0;sel=-1;continue;}
 	    if(ta==3){char u[B*3];int l=snprintf(u,sizeof u,"https://google.com/search?q=");

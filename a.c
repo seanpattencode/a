@@ -300,7 +300,8 @@ install)
     # tame adata/git repacks: freeze >200m base pack + no reactive maintenance (HDD repack-storm fix)
     [[ -d "$SROOT/.git" ]]&&{ git -C "$SROOT" config maintenance.auto false;git -C "$SROOT" config gc.bigPackThreshold 200m;git -C "$SROOT" config fetch.unpackLimit 1;ok "adata/git tuned";}
     # fleet ssh key: never clobber an existing device key
-    [[ -f "$SROOT/ssh/id_ed25519" && ! -f "$HOME/.ssh/id_ed25519" ]]&&{ mkdir -p "$HOME/.ssh";cp "$SROOT/ssh/id_ed25519" "$SROOT/ssh/id_ed25519.pub" "$HOME/.ssh/" 2>/dev/null;chmod 600 "$HOME/.ssh/id_ed25519";ok "fleet ssh key";}
+    r=$SROOT;grep -q '^[dDpPnNsS]*S' "$AROOT/primary/git/.source" 2>/dev/null&&r=$AROOT/primary/git
+    [[ -f "$r/ssh/id_ed25519" && ! -f "$HOME/.ssh/id_ed25519" ]]&&{ mkdir -p "$HOME/.ssh";cp "$r/ssh/id_ed25519" "$r/ssh/id_ed25519.pub" "$HOME/.ssh/" 2>/dev/null;chmod 600 "$HOME/.ssh/id_ed25519";ok "fleet ssh key";}
     # extra user repos: adata/git/repos.txt "owner/name [target]" per line — synced manifest, clone-only
     [[ -f "$SROOT/repos.txt" ]]&&while IFS= read -r ln;do ln="${ln%%#*}";set -- $ln;[[ -z "$1" ]]&&continue
         tgt="${2:-$HOME/${1##*/}}";tgt="${tgt/#\~/$HOME}";[[ -d "$tgt/.git" ]]&&continue

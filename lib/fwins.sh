@@ -8,7 +8,7 @@ TD=$(mktemp -d "${TMPDIR:-/tmp}/fwins.XXXXXX") || exit 0
 HN=$(uname -n)
 RQ='tmux list-windows -t a -F "#I|#W" 2>/dev/null | while IFS="|" read -r i w; do printf "%s\t%s\t%s\n" "$i" "$w" "$(tmux capture-pane -pJt a:$i.0 -S -200 2>/dev/null | tr -cs "[:alnum:]" " ")"; done'
 sh -c "$RQ" | awk -v d="$DEV" '{print d"\t"$0}' > "$TD/.local"
-devs=$(sed -nE '/^Name: /{s///;s/-(lan|wan|usb|hot|relay)$//;p;}' "$D/../git/ssh/"*.txt 2>/dev/null|sort -fu|grep -ivx "$DEV")  # not fleet.txt: empty until a manual a fleet
+devs=$(sed -nE '/^Name: /{s///;s/-(lan|wan|usb|hot|relay)$//;p;}' "$(a ssh --dir)/"*.txt 2>/dev/null|sort -fu|grep -ivx "$DEV")
 for h in $devs; do   # uname -n first (HSU has no hostname): proves the ssh answered (vs "answered but has no tmux") and unmasks self-routes
   ( timeout 12 a ssh "$h" "uname -n; $RQ" </dev/null 2>/dev/null \
       | awk -v d="$h" -v hn="$HN" \

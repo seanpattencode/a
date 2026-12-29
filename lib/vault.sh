@@ -13,7 +13,8 @@ export)mkdir -p $V;F=$D/vault/export-$(date +%Y%m%d)-$N.txt
 echo 'HANDWRITE (pen only, never typed): google pw ______ github pw ______ 2FA codes ______ vault pw ______'
 echo 'Restore: accounts above, gh auth login, gh repo clone seanpattencode/a-git ~/a/adata/git, rclone config reconnect, a vault open (pulls a-gdrive2:vault), re-login claude/codex, remint fleet key (ssh-keygen; a ssh auth)'
 for f in ~/.config/gh/hosts.yml ~/.config/ubk.key $D/git/wifi.txt $D/git/login/api_keys.env $D/git/secrets/*;do [ -f "$f" ]&&echo "== $f"&&cat "$f";done
-echo '== ssh hosts';grep -hE '^(Name|Host|Password):' $D/git/ssh/*.txt;:;}>$F&&:>$X
+K=$D/git;grep -q '^[dDpPnNsS]*S' $D/primary/git/.source 2>/dev/null&&K=$D/primary/git
+echo '== ssh hosts';grep -hE '^(Name|Host|Password):' "$K"/ssh/*.txt;:;}>$F&&:>$X
 echo "exported $(wc -c<$F)B: $F — keep safe, no pw reset; rm once stored if you wish";;
 close)[ -f $X ]&&[ -z "$(find $V -newer $X)" ]||{ echo 'x paper export required before encrypt: a vault export';exit 1;}
 :>$C.n;L=$(find $V -type f $([ -f $C ]&&echo -newer $C));[ -n "$L" ]||{ rm $C.n;echo 'nothing new since last close';exit 0;}
