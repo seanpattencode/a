@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,interactive-widget=resizes-content">
-<style>*{font-family:system-ui}[data-go]{touch-action:manipulation;cursor:pointer}.b{padding:16px 24px;font-size:24px;background:#000;color:#fff;border:2px solid #fff;border-radius:8px;cursor:pointer}.f{appearance:none;background:#000;color:#fff;border:1px solid #333;border-radius:8px}.ni{padding:6px 0;color:#aaa;border-bottom:1px solid #222;display:flex;align-items:center}.nx{background:none;border:1px solid #555;color:#888;padding:12px 20px;margin-right:10px;border-radius:4px;cursor:pointer;font-size:16px}.pg{display:block;margin:8px 0;padding:16px 26px;font-size:21px;color:#fff;background:#000;border:1px solid #fff;border-radius:12px;cursor:pointer;touch-action:manipulation}.pg:active{background:#222}#nl.synced time:after{content:"✓ Synced";display:block;color:#8fd}#ns:first-line{font:bold 17px system-ui}nav .pg{flex:1}#v_sync:not(.on),#v_sync.on+section{display:none}#cfg button{padding:10px;margin:0 0 8px;font-size:18px}.v{position:absolute;inset:0;height:100vh;box-sizing:border-box;display:flex;flex-flow:column;visibility:hidden}.v.on,#cfg:has(>.on){visibility:visible}.oc{display:flex;flex-flow:column;align-items:center;justify-content:center;height:46px;box-sizing:border-box;padding:2px 8px;border:1px solid #fff;border-radius:6px;min-width:0}.oc b{font-size:10px;font-weight:400;color:#fff;white-space:nowrap}.oc:has(:focus-visible){background:#fff}.oc:has(:focus-visible) *{color:#000;background:#fff}.oc select{appearance:none;background:#000;border:0;color:#fff;font-size:14px;text-align:center;min-width:0;max-width:100%;text-overflow:ellipsis;outline:none}option{font-size:16px;background:#000;color:#fff}.cr{display:flex;flex-direction:column-reverse}.ob{border:0;border-top:1px solid #fff;background:none;color:#fff;padding:12px;font:22px system-ui}.ob:focus-visible,#bmdash .pg:focus-visible,#v_sync button:focus,#cfg:has(>#v_model.on) nav :first-child,#cfg:has(>#v_sync.on) nav :last-child{background:#fff;color:#000;outline:0}@keyframes mp{50%{box-shadow:0 0 0 4vmin #fff4}}#mh b{color:#fff}@media(max-height:540px){#cfg .pg{padding:6px}}</style>
+<style>*{font-family:system-ui}[data-go]{touch-action:manipulation;cursor:pointer}.b{padding:16px 24px;font-size:24px;background:#000;color:#fff;border:2px solid #fff;border-radius:8px;cursor:pointer}.f{appearance:none;background:#000;color:#fff;border:1px solid #333;border-radius:8px}.ni{padding:6px 0;color:#aaa;border-bottom:1px solid #222;display:flex;align-items:center}.nx{background:none;border:1px solid #555;color:#888;padding:12px 20px;margin-right:10px;border-radius:4px;cursor:pointer;font-size:16px}.pg{display:block;margin:8px 0;padding:16px 26px;font-size:21px;color:#fff;background:#000;border:1px solid #fff;border-radius:12px;cursor:pointer;touch-action:manipulation}.pg:active{background:#222}#nl.synced time:after{content:"✓ Synced";display:block;color:#8fd}#ns:first-line{font:bold 17px system-ui}#cfg summary{font-size:20px;padding:14px;cursor:pointer;border-bottom:1px solid #456}#cfg button{padding:10px;font-size:18px}.v{position:absolute;inset:0;height:100vh;box-sizing:border-box;display:flex;flex-flow:column;visibility:hidden}.v.on{visibility:visible}.oc{display:flex;flex-flow:column;align-items:center;justify-content:center;height:46px;box-sizing:border-box;padding:2px 8px;border:1px solid #fff;border-radius:6px;min-width:0}.oc b{font-size:10px;font-weight:400;color:#fff;white-space:nowrap}.oc:has(:focus-visible){background:#fff}.oc:has(:focus-visible) *{color:#000;background:#fff}.oc select{appearance:none;background:#000;border:0;color:#fff;font-size:14px;text-align:center;min-width:0;max-width:100%;text-overflow:ellipsis;outline:none}option{font-size:16px;background:#000;color:#fff}.cr{display:flex;flex-direction:column-reverse}.ob{border:0;border-top:1px solid #fff;background:none;color:#fff;padding:12px;font:22px system-ui}.ob:focus-visible,#bmdash .pg:focus-visible,#cfg button:focus,#cfg .pick{background:#fff;color:#000;outline:0}@keyframes mp{50%{box-shadow:0 0 0 4vmin #fff4}}#mh b{color:#fff}@media(max-height:540px){#cfg .pg{padding:6px}}</style>
 <body style="margin:0;height:100vh;background:#000;overflow:hidden">
 <span id=pms style="position:fixed;top:2px;right:6px;font:12px monospace;color:#fff;background:#000a;padding:2px 6px;z-index:9998;pointer-events:none"></span>
 <div id=v_index class=v style="align-items:center;overflow-y:auto;flex-direction:column-reverse">
@@ -16,9 +16,9 @@
   <iframe id=tif style="flex:1;width:100%;border:0;background:#000"></iframe>
 </div>
 <iframe id=v_tasks class=v style="width:100%;border:0"></iframe>
-<iframe id=v_profile class=v style="width:100%;border:0;background:#000"></iframe><div id=cfg class=v style="color:#fff;width:min(92vw,560px);margin:auto;padding-top:22px;overflow-wrap:anywhere">
-<nav style=display:flex;gap:8px><button class=pg onclick="go('#model')">Models</button><button class=pg onclick="go('#sync')">Sync</button></nav>
-<section id=v_sync style=overflow:auto><details class=f id=reach style=padding:9px><summary>Sync availability</summary><iframe title=Checks id=checks style=width:100%;border:0></iframe></details><script>
+<iframe id=v_profile class=v style="width:100%;border:0;background:#000"></iframe><div id=cfg class=v style="color:#fff;width:min(92vw,560px);margin:auto;overflow-wrap:anywhere">
+<h2 id=st></h2><div id=opts style=overflow:auto;flex:1><details id=model><summary>Models</summary><b id=mcur></b><div id=mo></div></details>
+<details id=reach><summary>Sync availability</summary><iframe title=Checks id=checks style=width:100%;border:0></iframe></details><script>
 var checkCmd=k=>fetch('/api/omni',{method:'POST',body:'q=reach '+k}).then(r=>r.text())
 reach.ontoggle=async()=>{if(!checks.srcdoc){let t=now();checks.onload=()=>_pm(t,'Checks');checks.srcdoc=isSecureContext&&(await checkCmd('ui')).split('<!--sync-->')[1]||'Open on localhost.'}}
 function mt(k,s){
@@ -27,23 +27,19 @@ function mt(k,s){
  moves.t=now();result.innerText='Checking…';ws.send('m'+k)}
 function mres(s){
  let [a,b]=s.split('\n')
- if(b)stores.innerHTML='<table><tr><th>Data<th>Master<th>On Drive'+b
+ if(b)stores.innerHTML='<table><tr><th>Data<th>Master<th>On Drive'+b;if(!rows.length)mr('search')
  result.innerText=(a||'Checked')+' · '+(now()-moves.t).toFixed(3)+' ms';moves.t=0
  if(a&&ws.readyState==1){ct=now();ws.send('status')}}
 </script>
-<div id=setup hidden><button class=pg onclick="locs.hidden=0;reach.open=1;reach.scrollIntoView()">Create sync chain</button>
-<div id=locs hidden><label>Choose the primary. Other devices sync to it over SSH.
-<select class=pg style=width:100% onchange="here.hidden=!(away.hidden=!this.selectedIndex);_pm(event.timeStamp,'Sync')"><option>This computer<option>Another computer</select></label>
-<div id=here><button class=pg onclick="op(event,'create')">Make this primary</button></div><p id=away hidden>Create there, then connect.</p></div>
-<button class=pg onclick="location='/webrtc?join'">Join sync chain</button></div>
 __MI__
-<b id=ack style=color:#7eb></b><div id=rcpt class=f style="padding:9px;background:#13171b;font:13px monospace">Checking…</div>
+<details id=chain><summary>Sync chain · Devices</summary><div id=setup hidden><button class=pg onclick="confirm('Make this the SSH primary?')&&op(event,'create')">Create as primary</button>
+<button class=pg onclick="location='/webrtc?join'">Join existing chain</button></div>
+<b id=ack style=color:#7eb></b><div id=rcpt class=f style="padding:9px;font:13px monospace">Checking…</div>
 <div id=unlock hidden><div id=notice></div><button class=pg onclick="op(event,'pull')">Sync now</button><button class=pg onclick="op(event,'edit')">View / edit index.txt</button><button class=pg onclick="location='/webrtc?add'">Add device</button></div>
 <dialog id=ixbox class=f onclose="ix.value=ixerr.innerText=''">index.txt · Keep the primary line.
 <textarea id=ix class=f aria-label="Sync index" autocomplete=off spellcheck=false style="display:block;font:16px monospace;width:min(76vw,540px);height:45dvh;margin:10px 0"></textarea>
 <div id=ixerr></div><div style=display:flex><button class=pg onclick="ixbox.close()">Discard</button><button class=pg style=margin-left:auto onclick="ct=event.timeStamp;if(new Blob([ix.value]).size>32768)ixerr.innerText='32 KiB limit';else if(ws.readyState==1&&!ix.readOnly){ix.readOnly=1;ws.send('save:'+ix.value)}">Save</button></div></dialog>
-</section>
-<section id=v_model class=cr style=overflow:auto;flex:1><input id=mq class=pg placeholder="Filter models" oninput="MI=0;mr('search')"><b id=mcur></b><div id=mo tabindex=-1 class=cr style=flex:1;overflow:auto></div></section></div>
+</details></div><input id=mq class=pg type=search placeholder="Search settings" oninput="MI=0;mr('search')"></div>
 <div id=v_mic class=v><div style="flex:none;display:flex;flex-flow:column;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid #333;text-align:center"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center"><div id=mdot onclick="mtg()" style="cursor:pointer;width:44px;height:44px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:22px">🎤</div><div id=mss style="color:#888;font-size:16px">mic off — tap or space</div><div class=oc style="height:36px"><b>mic &#9662;</b><select id=msel></select></div><div class=oc style="height:36px"><b>device ▾</b><select id=mdev onchange="mdv(value)">__DO__</select></div></div><div id=mh style="color:#888;font:13px monospace">say: <b>"new agent"</b> · <b>"next agent"</b> · <b>"close agent"</b> · <b>"backspace"</b> word · <b>"clear"</b> line · <b>"enter"</b> send · <b>"stop"</b> off · <b>"device homebox"</b> switch</div><div id=mt2 style="color:#fff;font-size:22px;max-width:96vw;min-height:28px"></div></div><iframe id=mif style="flex:1;width:100%;border:0;background:#000"></iframe></div>
 <div id=v_note class=v style="align-items:center;flex-flow:column-reverse">
   <form id=nf style="display:flex;flex-flow:column;gap:10px;width:95vw">
@@ -61,12 +57,17 @@ __MI__
   <div id=nl style="overflow-wrap:anywhere;width:95vw;overflow-y:auto;flex:1;margin-top:10px"></div>
 </div>
 <script>
-var HF={'Content-Type':'application/x-www-form-urlencoded'},views={'/':'v_index','/term':'v_term','/note':'v_note','/tasks':'v_tasks','/mic':'v_mic','#clock':'v_clock','#profile':'v_profile','#model':'v_model','#sync':'v_sync'},MR=0,MS=0,PH=window.A&&A.hear;
+var HF={'Content-Type':'application/x-www-form-urlencoded'},views={'/':'v_index','/term':'v_term','/note':'v_note','/tasks':'v_tasks','/mic':'v_mic','#clock':'v_clock','#profile':'v_profile','#settings':'cfg'},MR=0,MS=0,PH=window.A&&A.hear;
 let now=()=>performance.now()
 function _pm(t,l){pms.textContent=l+' DOM '+(now()-t).toFixed(3)+'ms'}
-var MI=-1,MC={};function mr(l,t=now()){var v=mq.value.trim().toLowerCase(),s='',i=0,k;for(k in MDL)MDL[k][0].forEach(x=>(k+x).includes(v)&&(s+='<div class=pg title='+k+' id='+x+' onclick=mdl(id,title,this)'+(i++==MI?' style=filter:invert(1)>':'>')+(x==MC[k]?'● ':'○ ')+x+'</div>'));mo.innerHTML=s;mo.children[MI]?.scrollIntoView({block:'nearest'});location.hash=='#model'&&_pm(t,l)}
+var G=[...cfg.querySelectorAll('details')],MI=0,MC={},rows=[],inCfg,pick;function mr(l,t=now()){var v=mq.value.trim().toLowerCase(),s='',k;
+ rows=[];for(let d of G){let h=[...d.querySelectorAll('summary')].find(x=>x.textContent.toLowerCase().includes(v));d.hidden=!h;if(l=='search'){d.open=h&&h!=d.firstChild;if(h)h.parentNode.open=0}if(h)rows.push(h)}
+ if(rows.length)v='';for(k in MDL)MDL[k][0].forEach(x=>(k+x).includes(v)&&(s+='<div class=pg title='+k+' id='+x+' onclick=mdl(id,title,this)>'+(x==MC[k]?'● ':'○ ')+x+'</div>'));mo.innerHTML=s;
+ if(v&&s){model.open=1;model.hidden=0;rows=[...mo.children]}st.textContent=rows.length?'Settings':'No matches';mark();inCfg&&_pm(t,l)}
 async function mdl(m,k,e,t=now()){if(m){MI=-1;e.textContent='● '+m;_pm(t,m)}var s='',h=await(await fetch('/api/omni',{method:'POST',body:"q=cmd f=~/a/adata/git/workspace/*.txt;"+(m&&"sed -i '/^[^lo][a-z]*|"+k+"|/s/ --model [^ ]*\\|$/ --model "+m+"/;/^i_model: "+m.slice(0,3)+"/d' $f;")+"grep . $f"})).text();for(k in MDL)s+=(s&&' · ')+k+': '+(MC[k]=h.match('[-i]_?model:? ('+MDL[k][0][0]?.slice(0,3)+'\\S*)')?.[1]||'default');mcur.textContent=s;mr(m,t)}
-mq.onkeydown=e=>{var c=mo.children,k=e.key,d={ArrowUp:1,ArrowDown:-1}[k];k=='Enter'&&c[MI]?.click();d&&(e.preventDefault(),MI=Math.max(0,(MI+d)%c.length),mr(k))}
+function mark(){pick?.classList.remove("pick");pick=rows[MI];pick?.classList.add("pick");pick?.scrollIntoView({block:"nearest"})}
+opts.onclick=e=>{let i=rows.indexOf(e.target);if(i>=0){MI=i;mark();_pm(e.timeStamp,'go')}}
+mq.onkeydown=e=>{let k=e.key,n=rows.length,d={ArrowUp:-1,ArrowDown:1}[k];if(k=='Enter')pick?.click();if(d&&n){e.preventDefault();MI=(MI+d+n)%n;mark();_pm(e.timeStamp,k)}}
 function go(p,t=now()){history.pushState(null,'',p);show(p);_pm(t,p)}
 var _ckQ=(()=>{var a=now(),b=a;while(b===a&&now()-a<6)b=now();return b>a?b-a:.001})(),_ckTg=0;
 let _ckP=x=>String(x).padStart(2,'0')
@@ -77,7 +78,7 @@ ckt.textContent=(h%12||12)+':'+_ckP(d.getMinutes())+':'+_ckP(d.getSeconds())+' '
 ckd.textContent=d.toDateString().slice(0,3)+' '+d.getFullYear()+'-'+_ckP(d.getMonth()+1)+'-'+_ckP(d.getDate());
 ckl.textContent='transition +'+late.toFixed(3)+'ms · clock step '+_ckQ.toFixed(3)+'ms'+(on?'':' · bg untimed');
 var w=1000-Date.now()%1000;_ckTg=now()+w;setTimeout(_ck,Math.max(0,w-8));}_ck();
-function show(p){ixbox.close();if(p==='#mic')p='/mic';if(!views[p])p='/';pms.hidden=p==='#profile'||p==='/term';for(var k in views)window[views[k]].classList.toggle('on',k===p);if(p==='/term'){if(!tif.src)tif.src='/op';setTimeout(()=>{try{tif.contentWindow.focus()}catch{}},50)}if(p==='/note'){setTimeout(()=>nc.focus());notes();}if(p==='#profile')fetch('/api/omni',{method:'POST',body:'q=profile htmlbody'}).then(r=>r.text()).then(t=>{const i=t.indexOf('<!doctype'),j=t.lastIndexOf('</pre>');v_profile.srcdoc=i<0?t:t.slice(i,j>i?j:t.length)});p=='#model'&&mq.focus();p=='#sync'&&mt('');if(p==='/mic'){mif.src||mdv(mdev.value);PH||(mls(),MS||msr());MR?mst():mtg()}if(p==='/'){qi.oninput();v_tasks.src='/tasks'}}
+function show(p){ixbox.close();let g=G.find(d=>"#"+d.id==p);if(g)p="#settings";if(p==='#mic')p='/mic';if(!views[p])p='/';pms.hidden=p==='#profile'||p==='/term';for(var k in views)window[views[k]].classList.toggle('on',k===p);if(p==='/term'){if(!tif.src)tif.src='/op';setTimeout(()=>{try{tif.contentWindow.focus()}catch{}},50)}if(p==='/note'){setTimeout(()=>nc.focus());notes();}if(p==='#profile')fetch('/api/omni',{method:'POST',body:'q=profile htmlbody'}).then(r=>r.text()).then(t=>{const i=t.indexOf('<!doctype'),j=t.lastIndexOf('</pre>');v_profile.srcdoc=i<0?t:t.slice(i,j>i?j:t.length)});inCfg=p=='#settings';if(inCfg){MI=g?G.indexOf(g):0;mq.value='';mr('search');if(g)g.open=1;mq.focus();mt('')}if(p==='/mic'){mif.src||mdv(mdev.value);PH||(mls(),MS||msr());MR?mst():mtg()}if(p==='/'){qi.oninput();v_tasks.src='/tasks'}}
 function arcn(f,el){fetch('/api/note/archive',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({f:f})});el.parentElement.remove();}
 onpopstate=()=>show(location.hash||location.pathname);
 async function notes(){
@@ -122,31 +123,31 @@ function op(e,m){ct=e.timeStamp;if(saved)ack.innerText="";saved=0;notice.innerTe
 function prepare(){if(ixbox.open)return;mdl('')
  ct=now();if(ws?.readyState<2)return ws.readyState&&ws.send('status')
  ws=new WebSocket('/chain')
- ws.onopen=()=>location.hash=='#sync'&&mt('')
+ ws.onopen=()=>inCfg&&mt('')
  ws.onmessage=({data:s})=>{
   if(s[0]=='!')return mres(s.slice(1))
   notice.innerText='';ix.readOnly=0
-  if(s[0]==':'){if(location.hash!='#sync')return;ix.value=s.slice(1);ixbox.showModal();return _pm(ct,'Edit')}
-  if(s=='Saved'){ixbox.close();saved=1;v_sync.scrollTop=0;return ws.send('status')}
+  if(s[0]==':'){if(!chain.open||!inCfg)return;ix.value=s.slice(1);ixbox.showModal();return _pm(ct,'Edit')}
+  if(s=='Saved'){ixbox.close();saved=1;ack.scrollIntoView();return ws.send('status')}
   if(ixbox.open){ixerr.innerText=s;return _pm(ct,'Save')}
   if(/^Primary unavailable/.test(s)){notice.innerText=s;return _pm(ct,'Sync')}
-  interval.innerText=s.match(/Folder backup · .*/)?.[0]||''
+  interval.innerText=s.match(/Folder backup · .*/)?.[0]||'Folder backup'
   unlock.hidden=!/^Local chain verified/.test(s);setup.hidden=!!s;rcpt.innerText=s||'No local chain'
   let h=s.match(/@([\w-]+)\.local:/)
   ack.innerText=unlock.hidden?'':'✓ '+(saved?'Saved '+(h?'on '+h[1]:'locally')+'\n$ a sync status':'Already in a sync chain')
-  location.hash=='#sync'&&_pm(ct,'Sync')}
+  inCfg&&_pm(ct,'Sync')}
  ws.onclose=()=>{mres('Disconnected.');ack.innerText="";unlock.hidden=setup.hidden=true;ixerr.innerText=rcpt.innerText='Server unavailable'}}
 addEventListener('pointerdown',e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey)return;
   let t=e.target.closest(_act);if(!t||e.target.closest(_in))return;
-  if(t.matches('#v_sync button')){t.onclick?.(e);t.focus();return _pm(e.timeStamp,'Sync')}
+  if(t.matches('#cfg button')){t.onclick?.(e);t.focus();return _pm(e.timeStamp,'Sync')}
   e.preventDefault();let p=t.dataset.go||t.dataset.p;p?navpage(p,e.timeStamp):t.click();},true);
 addEventListener('click',e=>{if(!e.isTrusted||!e.detail&&e.target.closest('#cfg button'))return;if(e.target.closest(_act)&&!e.target.closest(_in)){e.stopImmediatePropagation();e.preventDefault();}},true);
-let homeFocus=()=>document.activeElement==document.body&&(location.hash=='#model'?mq:qi).focus();qi.onblur=()=>setTimeout(homeFocus);
+let homeFocus=()=>document.activeElement==document.body&&(inCfg?mq:qi).focus();qi.onblur=()=>setTimeout(homeFocus);
 addEventListener('pagehide',()=>ixbox.close());addEventListener('pageshow',homeFocus);onfocus=prepare;onkeydown=e=>{if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.length==1&&e.key!=' ')homeFocus()};
 var _cmds=[__CMDS__],_cs=0;
 _cmds.sort((a,b)=>{let h=c=>+(c[1]=='page'||!!views['/'+c[0]]);return h(b)-h(a)});
 // pages = primary launchables: freq-sorted, favored on type
-var PAGES=[['/bm','a bookmarks'],['#profile','a profile'],['/review','a review'],['/op','a op'],['/fw','a fleet'],['/music','a music'],['/note','a note'],['/tasks','a tasks'],['/prompt','a prompt'],['#clock','a clock'],['/term','a term'],['/mic','a mic'],['/book','a book'],['/book?sort=author','authors'],['/docs','a docs'],['/webrtc','a webrtc'],['#model','a settings']];
+var PAGES=[['/bm','a bookmarks'],['#profile','a profile'],['/review','a review'],['/op','a op'],['/fw','a fleet'],['/music','a music'],['/note','a note'],['/tasks','a tasks'],['/prompt','a prompt'],['#clock','a clock'],['/term','a term'],['/mic','a mic'],['/book','a book'],['/book?sort=author','authors'],['/docs','a docs'],['/webrtc','a webrtc'],['#settings','a settings']];
 if(window.A?.native)PAGES.push(['native:setup','a setup'],['native:native','a native term'],['native:read','a read'],['native:rec','a rec'])
 
 var AGO=[['c','claude code'],['co','codex'],['g','agy'],['grok','grok'],['note','a note'],['task','a task'],['google','google']],AG=0,MDL={};

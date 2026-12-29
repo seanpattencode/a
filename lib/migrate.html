@@ -1,11 +1,10 @@
-<section id=moves class=f><b id=interval></b>
+<div id=moves><details id=backup><summary id=interval>Folder backup</summary>
 <div><button onclick="mt('B')">Back up now</button><button onclick="mt('A')">Daily 03:00</button><button onclick="mt('O')">Off</button></div>
 <small>Primary folder → adata/backup/primary</small>
-<div id=result></div><div id=stores></div></section>
+<div id=result></div></details><details id=sync><summary>Storage · Docs, Prompts, Notes, SSH</summary><div id=stores></div></details></div>
 <style>
-#moves{flex:none;padding:8px;overflow-wrap:anywhere;font-size:14px;background:#10161b}
 #result{color:#8fd}
-#moves table{color:inherit;font:inherit;width:100%;text-align:left}
+#moves table{color:inherit;font-size:14px;width:100%;text-align:left}
 #moves td[colspan]{border-bottom:1px solid #456;color:#bcd}
 #moves aside{display:flex;flex-wrap:wrap}
 #moves button{font-size:15px;border:1px solid #689;background:#192835;color:white;padding:7px 5px;margin:3px 2px 3px 0}

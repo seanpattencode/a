@@ -44,7 +44,7 @@ function wire(c){d=c;if(sync)return on(c,()=>check(c),'onopen');d.onopen=()=>tx(
 on(offer,async()=>{start();wire(p.createDataChannel('a'));await p.setRemoteDescription(await signal(0))});
 on(typein,()=>{ways.hidden=1;use.hidden=peer.hidden=0;peer.focus()})
 on(use,async()=>{let v=peer.value.trim().toUpperCase();if(!/^[0-9A-F]{6}$/.test(v))return unscan(),typein.onpointerdown(),L('Use 6 hex digits.');start(v);await p.setRemoteDescription(await signal(1));await signal(2)});
-if(add)offer.onpointerdown();on(copy,()=>navigator.clipboard.writeText(C));on(quit,sync?()=>location.replace('/#sync'):close);
+if(add)offer.onpointerdown();on(copy,()=>navigator.clipboard.writeText(C));on(quit,sync?()=>location.replace('/#chain'):close);
 on(scan,async()=>{
  let id=++seq;ways.hidden=1;
  let reader=new BarcodeDetector({formats:['qr_code']}),s=await cam({video:{facingMode:'environment'}});
