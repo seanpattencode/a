@@ -13,17 +13,17 @@ daily|off)
  exit;;esac
 test -s "$s/.source"
 p=${1:-$d/backup/primary}
-exec 9>"$s/.git/save";flock 9;;
+exec 9>"$s/.git/save";a sync lock;;
 *)exit 2;;esac
 s=$(cd "$s"&&pwd -P)
 mkdir -p "$p"
-p=$(cd "$p"&&pwd -P)
-case "$p/" in "$s/"*|//*)exit 1;;esac
+cd -P "$p"
+case "$PWD/" in "$s/"*|//*)exit 1;;esac
 n=${s##*/};test -n "$n"
-t=$(mktemp -d "$p/.copy.XXXXXXXX")
+t=$(mktemp -d .XXXXXXXX)
 trap 'rm -rf "$t"' EXIT
-cp -a "$s" "$t/$n"
-diff -qr "$s" "$t/$n" >/dev/null
-f=$p/$(date +%Y%m%d-%H%M%S)-${t##*.}
+cp -a "$s" "$t"
+diff -qr "$s" "$t/$n" >&2
+f=$(date +%Y%m%d-%H%M%S)-${t#.}
 mv "$t" "$f"
-echo "Verified $f/$n"
+echo "Verified $PWD/$f/$n"

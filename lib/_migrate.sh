@@ -2,10 +2,10 @@ cd "${d%/primary/git}"
 case $k in G|L|R)
  case $k in R)set -- sync;;G)set -- notesync drive;;L)set -- notesync local;;esac
  a "$@" >/dev/null&&msg=Synced||msg="Sync failed"
- k=;;esac
-case $k in DP|[dnspDNSP])
+ k=;;
+DP|[dnspDNSP])
  test -d "$d/.git"||git init -qb docs "$d"
- exec 9>"$d/.git/save";flock 9
+ exec 9>"$d/.git/save";a sync lock
  test "$(git -C "$d" branch --show-current)$(git -C "$d" remote)" = docs;;
 '');;*)exit 2;;esac
 m=$d/.source;v=$(cat "$m" 2>/dev/null||:)
@@ -17,5 +17,5 @@ if [ "$k" ];then
   msg="$msg. Master unchanged.";fi
 fi
 echo "${msg-}"
-if [ "$k" = DP ];then test "${msg%% *}" = Verified;exit;fi
+case $k in DP)test "${msg%% *}" = Verified;exit;;esac
 python3 "${s}_table.py" "$v"

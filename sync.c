@@ -95,6 +95,7 @@ done:
   free(key);free(b);return r;}
 static int cmd_sync(int c,char**v){
   char*a=c<3?"":v[2],*x=NULL;
+  if(c==3&&!strcmp(a,"lock"))return flock(9,LOCK_EX);
   if(c==3&&!strcmp(a,"--fetch")&&!isatty(1))return chain(Fetch,&x);
   if(c==3&&!strcmp(a,"--accept")&&!isatty(0))return chain(Accept,&x);
   int menu=!strcmp(a,"menu"),tty=isatty(0)&&isatty(1);

@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,interactive-widget=resizes-content">
-<style>*{font-family:system-ui}[data-go]{touch-action:manipulation;cursor:pointer}.b{padding:16px 24px;font-size:24px;background:#000;color:#fff;border:2px solid #fff;border-radius:8px;cursor:pointer}.f{appearance:none;background:#000;color:#fff;border:1px solid #333;border-radius:8px}.ni{padding:6px 0;color:#aaa;border-bottom:1px solid #222;display:flex;align-items:center}.nx{background:none;border:1px solid #555;color:#888;padding:12px 20px;margin-right:10px;border-radius:4px;cursor:pointer;font-size:16px}.pg{display:block;margin:8px 0;padding:16px 26px;font-size:21px;color:#fff;background:#000;border:1px solid #fff;border-radius:12px;cursor:pointer;touch-action:manipulation}.pg:active{background:#222}#nl.synced time:after{content:"✓ Synced";display:block;color:#8fd}#ns:first-line{font:bold 17px system-ui}#cfg summary{font:bold 26px system-ui;padding:10px;cursor:pointer;background:#123;color:#aff;margin:12px 0}summary small{display:block;font:16px system-ui;margin-left:26px}#cfg button{padding:10px;font-size:18px}.v{position:absolute;inset:0;height:100vh;box-sizing:border-box;display:flex;flex-flow:column;visibility:hidden}.v.on{visibility:visible}.oc{display:flex;flex-flow:column;align-items:center;justify-content:center;height:46px;box-sizing:border-box;padding:2px 8px;border:1px solid #fff;border-radius:6px;min-width:0}.oc b{font-size:10px;font-weight:400;color:#fff;white-space:nowrap}.oc:has(:focus-visible){background:#fff}.oc:has(:focus-visible) *{color:#000;background:#fff}.oc select{appearance:none;background:#000;border:0;color:#fff;font-size:14px;text-align:center;min-width:0;max-width:100%;text-overflow:ellipsis;outline:none}option{font-size:16px;background:#000;color:#fff}.cr{display:flex;flex-direction:column-reverse}.ob{border:0;border-top:1px solid #fff;background:none;color:#fff;padding:12px;font:22px system-ui}.ob:focus-visible,#bmdash .pg:focus-visible,#cfg button:focus,#cfg .pick{background:#fff;color:#000;outline:0}@keyframes mp{50%{box-shadow:0 0 0 4vmin #fff4}}#mh b{color:#fff}@media(max-height:540px){#cfg .pg{padding:6px}}</style>
+<style>*{font-family:system-ui}[data-go]{touch-action:manipulation;cursor:pointer}.b{padding:16px 24px;font-size:24px;background:#000;color:#fff;border:2px solid #fff;border-radius:8px;cursor:pointer}.f{appearance:none;background:#000;color:#fff;border:1px solid #333;border-radius:8px}.ni{padding:6px 0;color:#aaa;border-bottom:1px solid #222;display:flex;align-items:center}.nx{background:none;border:1px solid #555;color:#888;padding:12px 20px;margin-right:10px;border-radius:4px;cursor:pointer;font-size:16px}.pg{display:block;margin:8px 0;padding:16px 26px;font-size:21px;color:#fff;background:#000;border:1px solid #fff;border-radius:12px;cursor:pointer;touch-action:manipulation}.pg:active{background:#222}#nl.synced time:after{content:"✓ Synced";display:block;color:#8fd}#ns:first-line{font:bold 17px system-ui}#stores{content-visibility:auto;min-height:75vh}#cfg summary{font:bold 26px system-ui;padding:10px;cursor:pointer;background:#123;color:#aff;margin:12px 0}summary small{display:block;font:16px system-ui;margin-left:26px}#cfg button{padding:10px;font-size:18px}.v{position:absolute;inset:0;height:100vh;box-sizing:border-box;display:flex;flex-flow:column;visibility:hidden}.v.on{visibility:visible}.oc{display:flex;flex-flow:column;align-items:center;justify-content:center;height:46px;box-sizing:border-box;padding:2px 8px;border:1px solid #fff;border-radius:6px;min-width:0}.oc b{font-size:10px;font-weight:400;color:#fff;white-space:nowrap}.oc:has(:focus-visible){background:#fff}.oc:has(:focus-visible) *{color:#000;background:#fff}.oc select{appearance:none;background:#000;border:0;color:#fff;font-size:14px;text-align:center;min-width:0;max-width:100%;text-overflow:ellipsis;outline:none}option{font-size:16px;background:#000;color:#fff}.cr{display:flex;flex-direction:column-reverse}.ob{border:0;border-top:1px solid #fff;background:none;color:#fff;padding:12px;font:22px system-ui}.ob:focus-visible,#bmdash .pg:focus-visible,#cfg button:focus,#cfg .pick{background:#fff;color:#000;outline:0}@keyframes mp{50%{box-shadow:0 0 0 4vmin #fff4}}#mh b{color:#fff}@media(max-height:540px){#cfg .pg{padding:6px}}</style>
 <body style="margin:0;height:100vh;background:#000;overflow:hidden">
 <span id=pms style="position:fixed;top:2px;right:6px;font:12px monospace;color:#fff;background:#000a;padding:2px 6px;z-index:9998;pointer-events:none"></span>
 <div id=v_index class=v style="align-items:center;overflow-y:auto;flex-direction:column-reverse">
@@ -23,12 +23,13 @@ var postq=q=>fetch('/api/omni',{method:'POST',body:'q='+q}).then(r=>r.text()),ch
 chain.ontoggle=async()=>{if(!checks.srcdoc){let t=now();checks.onload=()=>_pm(t,'Checks');checks.srcdoc=isSecureContext&&(await checkCmd('ui')).split('<!--sync-->')[1]||'Open on localhost.'}}
 function mt(k,s){
  if(moves.t||ws?.readyState!=1)return
- if(k&&!'RBAO'.includes(k)&&!confirm(k=='G'?'Verify and move Notes to encrypted Drive?':k=='L'?'Verify Drive and move Notes to Ubuntu?':s+(k==k.toLowerCase()?' → a-git if identical? Edits may go to GitHub.':(k=='S'?' · Back up locally':' · Verify Drive backup')+' and save in local Git?')))return
+ if(k&&!'RBAO'.includes(k)&&!confirm('GL'.includes(k)?'Verify and move Notes to '+(k=='G'?'encrypted Drive?':'Ubuntu?'):s+(k==k.toLowerCase()?' → a-git if identical? Edits may go to GitHub.':(k=='S'?' · Back up locally':' · Verify Drive backup')+' and save in local Git?')))return
  moves.t=now();result.innerText='Checking…';ws.send('m'+k)}
-function mres(s){
+function mres(s,t=now()){
  let [a,b]=s.split('\n')
- if(b){let first=!stores.firstChild;stores.innerHTML='<table><tr><th>Data<th>Master<th>On Drive'+b;if(first)mr('storage')}
+ if(b)stores.innerHTML='<table><tr><th>Data<th>Master<th>On Drive'+b
  result.innerText=(a||'Checked')+' · '+(now()-moves.t).toFixed(3)+' ms';moves.t=0
+ if(b&&inCfg){if(!rows.length)mr();_pm(t,'storage')}
  if(a&&ws.readyState==1){ct=now();ws.send('status')}}
 </script>
 <div id=setup hidden><button class=pg onclick="confirm('Make this the SSH primary?')&&op(event,'create')">Create as primary</button>
@@ -65,12 +66,12 @@ let now=()=>performance.now()
 function _pm(t,l){pms.textContent=l+' DOM '+(now()-t).toFixed(3)+'ms'}
 var G=[...cfg.querySelectorAll('details')],MI=0,MC={},rows=[],inCfg,pick;function mr(l,t=now()){var v=mq.value.trim().toLowerCase(),s='',k;
  rows=[];for(let d of G){let h=[...d.querySelectorAll('summary')].find(x=>v.split(' ').every(w=>x.textContent.toLowerCase().includes(w)));d.hidden=!h;if(l=='search')d.open=1;if(h)rows.push(h)}
- if(rows.length)v='';for(k in MDL)MDL[k][0].forEach(x=>(k+x).includes(v)&&(s+='<div class=pg title='+k+' id='+x+' onclick=mdl(id,title,this)>'+(x==MC[k]?'● ':'○ ')+x+'</div>'));mo.innerHTML=s;
- if(v&&s){model.hidden=0;rows=[...mo.children]}st.textContent=rows.length?'Settings':'No matches';mark();inCfg&&_pm(t,l)}
-async function mdl(m,k,e,t=now()){if(m){MI=-1;e.textContent='● '+m;_pm(t,m)}var s='',h=await postq("cmd f=~/a/adata/git/workspace/*.txt;"+(m&&"sed -i '/^[^lo][a-z]*|"+k+"|/s/ --model [^ ]*\\|$/ --model "+m+"/;/^i_model: "+m.slice(0,3)+"/d' $f;")+"grep . $f");for(k in MDL)s+=(s&&' · ')+k+': '+(MC[k]=h.match('[-i]_?model:? ('+MDL[k][0][0]?.slice(0,3)+'\\S*)')?.[1]||'default');mcur.textContent=s;mr(m,t)}
-function mark(){pick?.classList.remove("pick");pick=rows[MI];pick?.classList.add("pick");pick?.scrollIntoView()}
-opts.onclick=e=>{let i=rows.indexOf(e.target);if(i>=0){MI=i;mark();_pm(e.timeStamp,'go')}}
-mq.onkeydown=e=>{let k=e.key,n=rows.length,d={ArrowUp:-1,ArrowDown:1}[k];if(k=='Enter')pick?.parentNode.open||pick?.click();if(d&&n){e.preventDefault();MI=(MI+d+n)%n;mark();_pm(e.timeStamp,k)}}
+ if(rows.length)v='';for(k in MDL)MDL[k][0].forEach(x=>(k+x).includes(v)&&(s+='<div class=pg title='+k+' id='+x+' onclick=mdl(id,title,this)>'+(x==MC[k]?'● ':'○ ')+x+'</div>'));if(mo.s!=s)mo.innerHTML=mo.s=s;
+ if(v&&s){model.hidden=0;rows=[...mo.children]}st.textContent=rows.length?'Settings':'No matches';mark(l,t)}
+async function mdl(m,k,e,t=now()){if(m){MI=-1;e.textContent='● '+m;mo.s='';_pm(t,m)}var s='',h=await postq("cmd f=~/a/adata/git/workspace/*.txt;"+(m&&"sed -i '/^[^lo][a-z]*|"+k+"|/s/ --model [^ ]*\\|$/ --model "+m+"/;/^i_model: "+m.slice(0,3)+"/d' $f;")+"grep . $f");for(k in MDL)s+=(s&&' · ')+k+': '+(MC[k]=h.match('[-i]_?model:? ('+MDL[k][0][0]?.slice(0,3)+'\\S*)')?.[1]||'default');mcur.textContent=s;mr(m,t)}
+function mark(l,t,i=MI){pick?.classList.remove("pick");pick=rows[MI=i];pick?.classList.add("pick");pick?.scrollIntoView();inCfg&&_pm(t,l)}
+opts.onclick=e=>{let i=rows.indexOf(e.target);if(i>=0)mark('go',e.timeStamp,i)}
+mq.onkeydown=e=>{let k=e.key,n=rows.length,d={ArrowUp:-1,ArrowDown:1}[k];if(k=='Enter')pick?.parentNode.open||pick?.click();if(d&&n){e.preventDefault();mark(k,e.timeStamp,(MI+d+n)%n)}}
 function go(p,t=now()){history.pushState(null,'',p);show(p);_pm(t,p)}
 var _ckQ=(()=>{var a=now(),b=a;while(b===a&&now()-a<6)b=now();return b>a?b-a:.001})(),_ckTg=0;
 let _ckP=x=>String(x).padStart(2,'0')
@@ -234,9 +235,9 @@ omni.onsubmit=e=>{e.preventDefault();var raw=qi.value.trim(),v=raw,sh=_sg()[_cs]
     if(h)qo.innerHTML=h;else qi.oninput();qi.focus()}).catch(()=>{qo.innerHTML='<div style="padding:10px 16px;color:#fff;font-size:16px">✗ request failed — server unreachable</div>'})};
 /* Mic starts on entry. "# " marks status. */
 function mup(s){MR=s!='off';micb.textContent=MR?'stop':'mic';mss.textContent=MR?'● '+s:'mic off — tap or space';mdot.style.animation=MR?'mp 1.6s infinite':'none'}
-function mtg(){if(PH){mup(MR?'off':A.recs()?'⚠ another app is recording: it gets silence while you dictate':'listening');return A.hear(MR)}MR^=1;micb.textContent=MR?'stop':'mic';mss.textContent=MR?'warming up…':'mic off — tap or space';mdot.style.animation='none';if(MR&&!MS)msr();fetch('/api/omni',{method:'POST',body:'q=dictate nt '+(MR?'on':'off')}).then(mst)}
+function mtg(){if(PH){mup(MR?'off':A.recs()?'⚠ another app is recording: it gets silence while you dictate':'listening');return A.hear(MR)}MR^=1;micb.textContent=MR?'stop':'mic';mss.textContent=MR?'warming up…':'mic off — tap or space';mdot.style.animation='none';if(MR&&!MS)msr();postq('dictate nt '+(MR?'on':'off')).then(mst)}
 function mls(){postq('dictate mic').then(t=>{msel.innerHTML='';t.slice(t.indexOf('>')+1).split('\n').forEach(l=>{var p=l.split('\t');if(p[1])msel.add(new Option(p[1],p[0],0,p[2]))})})}
-msel.onchange=()=>{fetch('/api/omni',{method:'POST',body:'q=dictate mic '+msel.value})};
+msel.onchange=()=>postq('dictate mic '+msel.value)
 function mst(){postq('dictate status').then(t=>{var m=/# ([^\n<]*)/.exec(t);if(m)mup(m[1])})} /* F5 bypasses UI. Stream misses state on reconnect. */
 setInterval(()=>{if(!PH&&v_mic.classList.contains('on'))mst()},15000);
 micb.onclick=()=>{go('/mic')};
