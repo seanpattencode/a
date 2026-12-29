@@ -1,6 +1,6 @@
 from pathlib import Path
-import sys,re,subprocess as p
-from chainline import add
+import sys
+from chainline import p,re,save
 a,k,*opt=sys.argv[1:]
 h=Path.home()
 if opt not in ([],['--copy']) or not re.fullmatch(r'[\w.-]+',a) or not re.fullmatch(r'(id_|a-)[a-zA-Z0-9_-]{1,58}',k):sys.exit('Bad name or key')
@@ -12,4 +12,6 @@ i=h/'.ssh'/k
 t,b,*_=p.check_output(['ssh-keygen','-y','-P','','-f',i],text=True).split()
 if t!='ssh-ed25519':sys.exit('Need Ed25519')
 v='ssh.'+(h/'a/adata/local/.device').read_text().strip()+'.'+('COPY-' if opt else '')+a
-add(v,u,b,k,i)
+p.check_call('ssh -nF none -oBatchMode=yes -oIdentitiesOnly=yes -oIdentityAgent=none -oStrictHostKeyChecking=yes -oConnectTimeout=5 -i'.split()+[i,'ssh://'+u,'true'])
+save(v,f'{u} {t} {b} {k.removeprefix("a-")}')
+print('Verified',v)

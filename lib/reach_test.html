@@ -1,3 +1,7 @@
 <script>onchange=e=>parent._pm(e.timeStamp+performance.timeOrigin-parent.performance.timeOrigin,'Sync');new ResizeObserver(()=>frameElement.height=document.body.offsetHeight+6).observe(document.body);async function test(k){if(route.disabled)return;let o=k?report:msg,s=performance.now(),t=token.value.trim(),a=key.value.trim();route.disabled=true;o.value='Checking…';if(k)token.value=key.value=''
 try{o.value=k=='drive'&&(a||t)?await google(t,a):(await parent.checkCmd(k)).replace(/<[^>]+>|\d+us/g,'').trim()||'Unavailable'}catch(e){o.value=e.message?'Network error.':e}
 route.disabled=false;o.value+=' · '+(performance.now()-s).toFixed(1)+' ms'}</script>
+<script>async function google(t,k){let p='drive/v3/files',headers={},b=crypto.randomUUID()
+async function call(f,method='GET',body){let r=await fetch('https://www.googleapis.com/'+f,{method,headers,body,signal:AbortSignal.timeout(15000)});if(!r.ok&&(headers.Authorization||![401,404].includes(r.status)))throw 'Google '+r.status+'. Check '+(headers.Authorization?method+' access.':'API key.');return r.text()}
+if(k){headers['X-Goog-Api-Key']=k;await call(p+'/root?fields=kind')}if(!t)throw 'Enter an OAuth token.';headers.Authorization='Bearer '+t;let f=p+'/'+JSON.parse(await call('upload/'+p+'?uploadType=media','POST',b)).id
+try{if(await call(f+'?alt=media')!=b)throw 'Readback differs'}finally{await call(f,'DELETE')}return 'Drive matched. File deleted.'}</script><!--sync-->

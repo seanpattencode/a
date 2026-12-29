@@ -352,12 +352,13 @@ static void handle(int c){
 	    if(!strcmp(b,"status"))chain(-1,&m);
 	    else if(!strcmp(b,"create")){if(!chain(1,&m)||errno==EEXIST)chain(-1,&m);}
 	    else if(rmt||!(strstr(req,"\nOrigin: http://localhost:")||strstr(req,"\nOrigin: http://127.0.0.1:")))m=*b=='m'?"!Open Settings on localhost":"Edit on localhost only";
-	    else if(*b=='b'&&n<64&&!b[strspn(b,"abcdefghijklmnopqrstuvwxyz0123456789 -")]){
-		setenv("A_SDIR",SDIR,1);signal(SIGCHLD,SIG_DFL);char cmd[96];
-		sprintf(cmd,"a backups web %.63s",b+1);m=pcmd(cmd,b+1,sizeof b-1)?"bFailed":b;}
-	    else if(*b=='m'&&(n==1||(n==2&&strchr("DNSPdnspLGRBAOE",b[1])))){
-	      setenv("A_SDIR",SDIR,1);char cmd[32];sprintf(cmd,"a migrate table %.1s",b+1);signal(SIGCHLD,SIG_DFL);
-	      *b='!';m=pcmd(cmd,b+1,B)?"!Migration failed. Check backup and files.":b;roots();}
+	    else if(*b=='b'||*b=='m'){
+		int item=*b=='b';char cmd[96];
+		if(item?n>=64||b[strspn(b,"abcdefghijklmnopqrstuvwxyz0123456789 -")]:n>2||(n==2&&!strchr("DNSPdnspLGRBAOE",b[1])))return;
+		setenv("A_SDIR",SDIR,1);signal(SIGCHLD,SIG_DFL);
+		sprintf(cmd,"a %s %.63s",item?"backups web":"migrate table",b+1);
+		m=pcmd(cmd,b+1,sizeof b-1)?item?"bFailed":"!Migration failed. Check backup and files.":b;
+		if(!item){*b='!';roots();}}
 	    else if(*b=='+'&&n>=73){m=b+1;chain(n-1,&m);}
 	    else if(!strcmp(b,"pack")){m=b;int z=chain(Pack,&m);if(z>1){ws_send(c,b,z,130);return;}}
 	    else if(!strcmp(b,"pull"))chain(Pull,&m);

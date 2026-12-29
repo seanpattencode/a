@@ -6,19 +6,31 @@ r=$d/local/notes.git
 cd "$d/primary/git/notes"
 g(){ git --git-dir="$r" "$@"; }
 grep -q N ../.source
-s=${0%/*};op=${1-};q=
+commit(){ "$@" add -fA .; "$@" diff --cached --quiet -- .||"$@" commit -qm Notes -- .; }
+op=${1-};q=
 if [ "$op" = check ];then
  q=-S
  test -w .;test -w "$r";test ! -e "$r/index.lock"
+else commit g;fi
+if peer=$(g config notes.primary);then
+ export GIT_SSH_COMMAND="ssh -oBatchMode=yes -oStrictHostKeyChecking=yes -oConnectTimeout=5 -oServerAliveInterval=5 -oServerAliveCountMax=1"
+ send(){ $GIT_SSH_COMMAND -nT "$peer" '~/.local/bin/a notesync' "$@"; }
+ if [ "$op" = check ];then result=$(send check)
+ else
+  result=$(send)
+  url=$peer:a/adata/local/notes.git
+  g fetch -q "$url" notes
+  g merge-tree --write-tree HEAD FETCH_HEAD >/dev/null
+  g merge -q --no-edit FETCH_HEAD
+  if [ "$(g rev-list -1 FETCH_HEAD..)" ];then
+   g push -q "$url" HEAD:notes
+   result=$(send)
+  fi
+ fi
 else
- g add -fA .
- g diff --cached --quiet || g commit -qm Notes
+ result=$(flock -F . python3 $q "${0%/*}/noteplace.py" "$op")
 fi
-if peer=$(g config notes.primary);then . "$s/_notepeer.sh"
-else
- result=$(flock -F . python3 $q "$s/noteplace.py" "$op")
-fi
-[ "$op" = check ] || sh "$s/notecommit.sh"
+[ "$op" = check ] || commit git
 rev=$(g rev-parse --short=10 HEAD)
 [ "$result" != Ubuntu ] || result="Ubuntu · $rev"
 z=$(g --no-optional-locks status -s)

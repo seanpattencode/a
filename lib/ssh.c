@@ -28,7 +28,7 @@ static int m_pick(const char *cat,const char *const *items,int n,char *out,size_
 	    sel+=(s[1]=='B'-bx)-(s[1]=='A'+bx);continue;}
 	if(c==3)break;
 	if(c==21){f[0]=0;fl=sel=0;}
-	if((c=='\r'||c=='\n')&&nf){snprintf(out,osz,"%s",items[fm[sel]]);r=1;break;}
+	if((c=='\r'||c=='\n')&&nf){r=fm[sel]+1;if(out)snprintf(out,osz,"%s",items[r-1]);break;}
 	if(c==127||c==8){if(!fl)break;f[--fl]=0;sel=0;}
 	if(c>=' '&&c<127&&fl<47){f[fl++]=(char)c;f[fl]=0;sel=0;}
     }
@@ -56,16 +56,16 @@ static int daily(void){
 static int pick_primary(int has,char*role){
   int on=daily();
   const char*m[]={"Create a new sync chain","Connect to an existing chain",role,"Show decrypted index","Sync now","Back up folder",on?"Folder daily 03:00 · Turn off":"Folder off · Enable daily 03:00","Item backups"},
-    *w[]={"This computer","Another (create there first)"};char s[48]="";
+    *w[]={"This computer","Another (create there first)"};
   raw_set(&raw_orig,ISIG);
-  int q=m_pick("Sync ",m+(has?2:0),has?6:2,s,48);
-  if(q>0&&!strcmp(s,*m))q=m_pick("Primary accepts all edits ",w,2,s,48);
+  int q=m_pick("Sync ",has?m+2:m,has?6:2,NULL,0);
+  if(has&&q>0)q+=2;
+  else if(q==1)q=m_pick("Primary accepts all edits ",w,2,NULL,0);
   raw_exit();
-  if(q<1)return -3;
-  if(!strcmp(s,m[7])){execlp("a","a","backups","menu",NULL);exit(1);}
-  if(!strcmp(s,m[5])||!strcmp(s,m[6])){execlp("a","a","backup",!strcmp(s,m[5])?NULL:on?"off":"daily",NULL);exit(1);}
-  if(!strcmp(s,m[1])||!strcmp(s,w[1])){bg_exec(OPENER,"http://localhost:1111/webrtc?join");return -3;}
-  return !strcmp(s,*w)?1:!strcmp(s,m[3])?0:!strcmp(s,m[4])?Pull:-1;}
+  if(q==2)bg_exec(OPENER,"http://localhost:1111/webrtc?join");
+  if(q<1||q==2)return -3;
+  if(q>=6){execlp("a","a",q==8?"backups":"backup",q==8?"menu":q==6?NULL:on?"off":"daily",NULL);exit(1);}
+  return q==5?Pull:q==4?0:q==1?1:-1;}
 static int ssh_index(const char*line,void*buf,size_t*n,int save){
   char peer[256],end,cmd[B];
   if(sscanf(line,"primary=%255[a-zA-Z0-9_.@-]%c",peer,&end)!=2||end!=':'||*peer=='-'||!strchr(peer,'@'))return 1;

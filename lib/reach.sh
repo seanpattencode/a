@@ -1,4 +1,4 @@
-d=/dev/null;case $1 in ui) cd "$(dirname "$0")"&&cat reach.html reach_drive.html reach_help.html reach_test.html reach_upload.html;;
+d=/dev/null;case $1 in ui) cd "${0%/*}"&&cat reach.html reach_drive.html reach_test.html;;
 drive) { a driveprobe||{ test $? = 2&&rclone about a-gdrive2: >$d&&a driveprobe; }; } 2>$d||echo 'Check login or retry.';;
 rclone) a migrate txt >$d 2>&1&&echo 'Drive matched. File trashed.'||echo 'Check a-gdrive2 and cleanup.';;
 *) s=$(a sync status)||exit;case $s in *'Local copy.'*) p=$(echo "$s"|sed -n '4s/:.*//p')

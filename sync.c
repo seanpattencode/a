@@ -3,7 +3,7 @@
 #ifdef __APPLE__
 #include <sys/random.h>
 #endif
-enum {Edit=2,Save,Pack,Fetch,Accept,Limit=32808};
+enum {Edit=2,Save,Pack,Fetch,Accept,Limit=8*B+40};
 static int store_idx(const char*p,void*d,size_t n,int fresh){
   char t[]="chain/.saveXXXXXX";
   int f=fresh?open(p,O_CREAT|O_EXCL|O_WRONLY,0600):mkstemp(t);
@@ -27,10 +27,10 @@ static int chain(int op,char**out){
   char self[B],*u=getenv("USER");
   if(!u)return 1;
   snprintf(self,B,"primary=%s@%.*s.local:%s/%s\n",u,(int)strcspn(DEV,"."),DEV,DDIR,p);
+  U data[Limit],buf[Limit+17],*v=buf+16;
   if(op==1||op>=72){
-    U v[B+72],*q=(U*)txt;size_t z=(size_t)op;
+    U*q=op==1?buf:(U*)txt;size_t z=(size_t)op;
     if(op==1){
-      q=v;
       size_t n=(size_t)snprintf(t,B,"%sdummy=Hello 🌎\n",self);
       if(n>=B||getentropy(q,56)||box(q+56,(U*)t,n,q+32,q))return 1;
       z=n+72;
@@ -39,7 +39,6 @@ static int chain(int op,char**out){
     if(store_idx(k,q,32,1)){rmdir("chain");return 1;}
     if(store_idx(p,q+32,z-32,1)){unlink(k);rmdir("chain");return 1;}
     *out=op==1?t:"Joined";return 0;}
-  U data[Limit],buf[Limit+17],*v=buf+16;
   int r=1,fd=-1,put=op==Accept;
   size_t n=0,l=0,z=put?fread(buf,1,sizeof buf,stdin):0;
   if(put||op==Save||op==Edit||(op==Pull&&fexists(p))){
@@ -53,7 +52,6 @@ static int chain(int op,char**out){
   int home=!strncmp(line,self,strlen(self)),remote=!home&&!strncmp(line,"primary=",8);
   U*tag=b;
   if(!ok&&op>=0)goto done;
-  if(op==Key){memcpy(txt,line,n-39);r=0;goto done;}
   if(op==Fetch){r=!home||fwrite(b,1,n,stdout)!=n;goto done;}
   if(put||(remote&&(op==Pull||op==Edit))){
     if(put){
@@ -75,8 +73,9 @@ static int chain(int op,char**out){
     *out=key||fexists("chain")?t:"";r=!ok&&**out;}
   if(op==Pack){memcpy(txt,key,32);memcpy(txt+32,b,n);r=(int)n+32;}
   if(!op){*out="";r=fwrite(data,1,n-40,stdout)!=n-40;}
-  if(op==Edit){
-    memcpy(rev,tag+24,16);editing=1;*txt=':';memcpy(txt+1,data,n-39);*out=txt;r=0;}
+  if(op==Key||op==Edit){
+    *out=txt;if(op==Edit){memcpy(rev,tag+24,16);editing=1;*txt++=':';}
+    memcpy(txt,data,n-39);r=0;}
   if(op==Save){
     *out=changed;
     if(!editing||memcmp(rev,b+24,16))goto done;
@@ -95,9 +94,10 @@ done:
   free(key);free(b);return r;}
 static int cmd_sync(int c,char**v){
   char*a=c<3?"":v[2],*x=NULL;
-  if(c==3&&!strcmp(a,"lock"))return flock(9,LOCK_EX);
-  if(c==3&&!strcmp(a,"--fetch")&&!isatty(1))return chain(Fetch,&x);
-  if(c==3&&!strcmp(a,"--accept")&&!isatty(0))return chain(Accept,&x);
+  if(c==3){
+    if(!strcmp(a,"lock"))return flock(9,LOCK_EX);
+    if(!strcmp(a,"--fetch")&&!isatty(1))return chain(Fetch,&x);
+    if(!strcmp(a,"--accept")&&!isatty(0))return chain(Accept,&x);}
   int menu=!strcmp(a,"menu"),tty=isatty(0)&&isatty(1);
   int op=!*a?Pull:!strcmp(a,"create")?1:!strcmp(a,"show")?0:-1;
   if(c>3||(menu?!tty:*a&&op<0&&strcmp(a,"status"))){

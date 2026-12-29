@@ -1,6 +1,4 @@
 from migrate_snapshot import *
-import subprocess as sp
-run=sp.check_output
 k=sys.argv[1];x=files(a,k);y=files(b,k)
 if not x or (x|y)!=(y|x) or k.islower() and x!=y:sys.exit(2)
 if k.isupper():

@@ -1,15 +1,21 @@
-import subprocess as p
-from websocket import create_connection
-def add(v,u,b,k,i):
- p.check_call('ssh -nF none -oBatchMode=yes -oIdentitiesOnly=yes -oIdentityAgent=none -oStrictHostKeyChecking=yes -oConnectTimeout=5 -i'.split()+[i,'ssh://'+u,'true'])
- row=f'{v}={u} ssh-ed25519 {b} {k.removeprefix("a-")}'
+import re,subprocess as p
+def current():
+ x=p.check_output(['a','sync','show']).decode()
+ return x,next((l[6:] for l in x.splitlines() if l.startswith('notes=')),'')
+def save(name,value,index=None):
+ from websocket import create_connection
  w=create_connection('ws://127.0.0.1:1111/chain',timeout=10)
  w.recv();w.send('edit');x=w.recv()
- if not x.startswith(':primary='):raise SystemExit('Cannot open chain')
- if row not in x.splitlines():
-  if '\n'+v+'=' in x:raise SystemExit('Name in use')
-  w.send('save'+x+('\n'if x[-1]!='\n'else '')+row+'\n')
-  if w.recv()!='Saved':raise SystemExit('Not saved')
-  w.send('edit')
-  if row not in w.recv().splitlines():raise SystemExit('Check readback')
- print('Verified',v)
+ row=name+'='+value
+ if index is None:
+  if not x.startswith(':primary='):raise SystemExit('Cannot open chain')
+  if row in x.splitlines():return
+  if '\n'+name+'=' in x:raise SystemExit('Name in use')
+ else:
+  if x!=':'+index:raise SystemExit('Index changed')
+  x=re.sub(r'(?m)^notes=.*\n?','',x)
+ x+=('' if x.endswith('\n') else '\n')+row+'\n'
+ w.send('save'+x)
+ if w.recv()!='Saved':raise SystemExit('Not saved')
+ w.send('edit')
+ if w.recv()!=x:raise SystemExit('Check readback')
