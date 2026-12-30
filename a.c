@@ -119,7 +119,11 @@ _checkers() {
     _c 1 $CC $WARN $A -fsyntax-only "$F" &
     _c 3 clang-tidy --checks='-*,bugprone-branch-clone,bugprone-infinite-loop,bugprone-sizeof-*' -warnings-as-errors='*' "$F" -- $A -std=c17 -w &
     { ! _rgcc||gcc -std=c17 -Werror=logical-op -Werror=duplicated-cond -Werror=duplicated-branches -Werror=trampolines $A -fsyntax-only "$F";}>"$T/4" 2>&1||touch "$T/4.f" &
-    { mkdir -p "$T/s/lib";cd "$D"&&for f in a.c lib/*.c;do awk '/^#if 0/{s=1}s{if(/^#endif/)s=0;print"";next}1' $f>"$T/s/$f";done;cd "$T/s"&&_c 6 cppcheck --error-exitcode=1 -q --suppress=memleakOnRealloc --suppress=normalCheckLevelMaxBranches $A a.c;} & _c 7 frama-c -eva -eva-no-print -no-unicode -cpp-extra-args="$A" "$F" &
+    { mkdir -p "$T/s/lib";cd "$D"&&for f in a.c lib/*.c;do awk '/^#if 0/{s=1}s{if(/^#endif/)s=0;print"";next}1' $f>"$T/s/$f";done;cd "$T/s"&&_c 6 cppcheck --error-exitcode=1 -q --suppress=memleakOnRealloc --suppress=normalCheckLevelMaxBranches $A a.c;} &
+    if [[ $OSTYPE == linux* ]] && fc=$(frama-c -print-share-path 2>/dev/null) && [[ ! -f $fc/libc/sys/inotify.h || ! -f $fc/libc/pty.h ]];then
+        warn "Skipping Frama-C: missing Linux headers in $fc/libc"||:
+    else _c 7 frama-c -eva -eva-no-print -no-unicode -cpp-extra-args="$A" "$F" &
+    fi
 { $CC $A -fsanitize=undefined,address -fno-omit-frame-pointer -w -o "$T/a.san" "$F"&&A_BENCH=1 "$T/a.san" help >"$T/9" 2>&1;! grep -q 'runtime error\|SUMMARY:.*Sanitizer' "$T/9";}||touch "$T/9.f" &
     { ! infer --version &>/dev/null||{ infer run --no-progress-bar -o "$T/infer" -- clang $A -w -c "$F" -o /dev/null >"$T/10" 2>&1;! grep -q 'NULLPTR_DEREFERENCE\|BUFFER_OVERRUN\|USE_AFTER_FREE' "$T/infer/report.txt" 2>/dev/null;};}||touch "$T/10.f" &
     wait
@@ -168,7 +172,7 @@ check) _PT=${EPOCHREALTIME/./};_tok_chk
     T=$(mktemp -d);trap "rm -rf $T" EXIT;F="$D/a.c";A=;_warn_flags
     _checkers
     if ls "$T"/*.f &>/dev/null;then cat "$T"/[0-9]* 2>/dev/null; exit 1
-    else ok "all checkers passed"; _perf_chk check; _o3&&mv "$ABIN/a.opt" "$ABIN/a" 2>&-&&("$ABIN/a" ui reload >/dev/null 2>&1 &);rm -f "$ABIN/a.opt" & fi
+    else ok "available checks passed"; _perf_chk check; _o3&&mv "$ABIN/a.opt" "$ABIN/a" 2>&-&&("$ABIN/a" ui reload >/dev/null 2>&1 &);rm -f "$ABIN/a.opt" & fi
     ;;
 analyze) _ensure_cc;_warn_flags
     $CC $WARN --analyze -Xanalyzer -analyzer-output=text -Xanalyzer -analyzer-checker=security,unix,nullability,optin.portability.UnixAPI -Xanalyzer -analyzer-disable-checker=security.insecureAPI.DeprecatedOrUnsafeBufferHandling "$D/a.c"
@@ -185,9 +189,7 @@ install)
     elif [[ -f /etc/fedora-release ]]; then OS=fedora
     elif [[ "$OSTYPE" == cygwin* ]]; then OS=cygwin
     else OS=unknown; fi
-    _want() { [[ $# -eq 0 ]] && return 0; local i; for i in "$@"; do [[ "$i" == "$1" ]] && return 0; done; return 1; }
     shift; SEL=("$@")
-    _w() { [[ ${#SEL[@]} -eq 0 ]] || { local t; for t in "${SEL[@]}"; do [[ "$t" == "$1" ]] && return 0; done; return 1; }; }
     _brew_ensure() { command -v brew &>/dev/null && return 0; info "Installing Homebrew..."; /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"; eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv)"; }
     _brew_pkg() { _brew_ensure && { brew install "$@" 2>/dev/null || brew upgrade "$@" 2>/dev/null; } && ok "$*"; }
     SUDO="" NEED_SUDO=0
@@ -203,7 +205,7 @@ install)
         for pkg in "${SEL[@]}"; do
             case $pkg in
                 brew) _brew_ensure ;;
-                node) _w node && { local v;v=$(node -v 2>/dev/null)&&[[ "$v" == v2[2-9]*||"$v" == v[3-9]* ]]&&ok "node $v"||_install_node; } ;;
+                node) v=$(node -v 2>/dev/null)&&[[ "$v" == v2[2-9]*||"$v" == v[3-9]* ]]&&ok "node $v"||_install_node ;;
                 claude) command -v claude &>/dev/null&&ok "claude"||{ curl -fsSL https://claude.ai/install.sh|bash&&ok "claude"||warn "claude failed"; } ;;
                 uv) command -v uv &>/dev/null&&ok "uv"||{ curl -LsSf https://astral.sh/uv/install.sh|sh&&export PATH="$HOME/.local/bin:$PATH"&&ok "uv"||warn "uv failed"; } ;;
                 ollama) command -v ollama &>/dev/null&&ok "ollama"||{ curl -fsSL https://ollama.com/install.sh|sh&&ok "ollama"||warn "ollama failed"; } ;;
@@ -235,7 +237,7 @@ install)
             ok "tmux + node + gh + rclone" ;;
         debian)
             if [[ -n "$SUDO" ]]; then export DEBIAN_FRONTEND=noninteractive
-                $SUDO apt update -qq && $SUDO apt install -yqq clang libclang-rt-dev tmux git curl python3-pip sshpass rclone rsync tcc gcc cppcheck adb gir1.2-webkit-6.0 2>/dev/null; $SUDO apt install -yqq frama-c-base 2>/dev/null || true
+                $SUDO apt update -qq && $SUDO apt install -yqq clang libclang-rt-dev tmux git curl python3-pip sshpass rclone rsync tcc gcc cppcheck adb gir1.2-webkit-6.0 2>/dev/null
                 command -v gh &>/dev/null||{ curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg|$SUDO tee /etc/apt/keyrings/gh.gpg>/dev/null&&echo "deb [signed-by=/etc/apt/keyrings/gh.gpg] https://cli.github.com/packages stable main"|$SUDO tee /etc/apt/sources.list.d/gh.list>/dev/null&&$SUDO apt update -qq&&$SUDO apt install -yqq gh;}||true; ok "pkgs"
                 command -v infer &>/dev/null||{ V="v1.2.0";curl -sSL "https://github.com/facebook/infer/releases/download/$V/infer-linux-x86_64-$V.tar.xz"|tar -xJ -C /tmp/&&$SUDO mv "/tmp/infer-linux-x86_64-$V" /usr/local/lib/infer&&$SUDO ln -sf /usr/local/lib/infer/bin/infer /usr/local/bin/infer&&ok "infer"||warn "infer";}
             fi; install_node; [[ -z "$SUDO" ]] && { command -v tmux &>/dev/null || warn "tmux needs: sudo apt install tmux"; } ;;
