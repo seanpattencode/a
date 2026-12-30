@@ -219,8 +219,13 @@ static int rvpath(int N,int K,char*fp,int n){char*f[5];fp[0]=0;char*rl=rvline(N,
 static void udec(const char*s,char*o,size_t n){size_t k=0;for(;*s&&*s!='&'&&k<n-1;s++){if(*s=='%'&&isxdigit((unsigned char)s[1])&&isxdigit((unsigned char)s[2])){char h[3]={s[1],s[2],0};o[k++]=(char)strtol(h,0,16);s+=2;}else o[k++]=*s=='+'?' ':*s;}o[k]=0;}
 static const char*ktok(long b,int i){static char k[8][16];if(b<4000)snprintf(k[i],16,"%ld tok",b/4);else snprintf(k[i],16,"%.1fk tok",b/4000.);return k[i];}
 static const char STREAM[]="HTTP/1.1 200 OK\r\nContent-Type:text/plain; charset=utf-8\r\nCache-Control:no-store\r\nAccess-Control-Allow-Origin:*\r\nConnection:close\r\n\r\n";
+static void stream(int c,char**av,char*b,size_t n){
+    int p[2];if(pipe(p)){sresp(c,500,TP,"io failed",9);return;}
+    signal(SIGCHLD,SIG_DFL);pid_t k=fork();
+    if(!k){close(p[1]);dup2(*p,0);close(*p);dup2(c,1);dup2(c,2);signal(SIGPIPE,SIG_DFL);(void)!write(c,STREAM,sizeof STREAM-1);execvp(*av,av);perror(*av);_exit(1);}
+    close(*p);if(k>0&&n)(void)!write(p[1],b,n);close(p[1]);waitpid(k,0,0);}
 static void rtc_pair(int c,char*b){
-    char*e=b?strchr(b,'\n'):0;
+    char*e=strchr(b,'\n');
     if(!e||e-b!=6||strspn(b,"0123456789ABCDEF")!=6||e[1]<'0'||e[1]>'2'||e[2]!='\n'||strlen(e+3)>=4096){sresp(c,400,TP,"bad pairing request",19);return;}
     int op=e[1]-'0',f[2]={-1,-1},n=0;char dir[P],p[2][P],buf[4096];
     snprintf(dir,P,"%s/local/webrtc-%.6s",AROOT,b);
@@ -243,7 +248,7 @@ static void handle(int c){
     char*cl=strstr(req,"Content-Length:"),*bb=strstr(req,"\r\n\r\n");
     if(cl&&bb){int want=(int)(bb-req+4)+atoi(cl+15);if(want>=RMAX){sresp(c,413,TP,"request too large",17);return;}
 	while(rn<want&&rn<RMAX-1){int r=(int)read(c,req+rn,(size_t)(want-rn));if(r<=0)break;rn+=r;}}
-    req[rn]=0;
+    req[rn]=0;char*data=bb?bb+4:req+rn;size_t bytes=(size_t)(req+rn-data);
     {char*e=strchr(req,'\r');int L=e?(int)(e-req):0;if(L>159)L=159;memcpy(rql,req,(size_t)L);rql[L]=0;}
     int one=1;setsockopt(c,IPPROTO_TCP,TCP_NODELAY,&one,4);
     if(!strncmp(req,"GET /qr?",8)){
@@ -253,20 +258,11 @@ static void handle(int c){
 	const char*err="Install qrencode (Termux: pkg install libqrencode), or enter the code.";
 	sresp(c,n?200:503,n?"image/png":TP,n?buf:err,n?n:(int)strlen(err));return;}
     if(sdr[0]){
-	if(!strncmp(req,"POST /rtcpair ",14)){rtc_pair(c,bb?bb+4:0);return;}
+	if(!strncmp(req,"POST /rtcpair ",14)){rtc_pair(c,data);return;}
 	if(!strncmp(req,"POST /",6)){
-	    char nm[64];int i=0;const char*q=req+6;
-	    for(;*q&&*q!=' '&&*q!='/'&&*q!='?'&&i<63;q++)nm[i++]=*q;nm[i]=0;
-	    char hp[P*2];snprintf(hp,P*2,"%s/.post/%s",sdr,nm);
-	    if(i&&!strchr(nm,'.')&&!access(hp,X_OK)){
-		char*b=strstr(req,"\r\n\r\n");b=b?b+4:(char*)"";
-		int pp[2];if(pipe(pp)){sresp(c,500,TP,"x",1);return;}
-		pid_t ch=fork();
-		if(!ch){dup2(pp[1],1);dup2(pp[1],2);close(pp[0]);close(pp[1]);signal(SIGCHLD,SIG_DFL);signal(SIGPIPE,SIG_DFL);execl(hp,hp,b,(char*)0);_exit(1);}
-		close(pp[1]);
-		(void)!write(c,STREAM,sizeof STREAM-1);
-		char sb[4096];int r;while((r=(int)read(pp[0],sb,4096))>0)if(write(c,sb,(size_t)r)<0)break; /* stream as produced; client gone -> child SIGPIPEs */
-		close(pp[0]);waitpid(ch,0,0);return;}}
+	    char hp[P*2],nm[64]="";(void)sscanf(req+6,"%63[^ /?]",nm);
+	    snprintf(hp,P*2,"%s/.post/%s",sdr,nm);
+	    if(*nm&&!strchr(nm,'.')&&!access(hp,X_OK)){stream(c,(char*[]){hp,data,0},0,0);return;}}
 	if(strncmp(req,"GET /",5)){sresp(c,404,TP,"x",1);return;}
 	char rel[P];int i=0;const char*q=req+5;
 	for(;*q&&*q!=' '&&*q!='?'&&i<P-12;q++)rel[i++]=*q;
@@ -279,6 +275,7 @@ static void handle(int c){
 	sresph(c,200,mime(fp,TP),fd2,(int)fl,"no-cache");free(fd2);return;}
     {char*o=strcasestr(req,"\nOrigin: "),*h=strcasestr(req,"\nHost: ");int n=h?(int)strcspn(h+=7,"\r"):0;if(o)o=strchr(o,'\r');   /* browser-set: Sec-Fetch-Site (fetch/img/nav), Origin (ws); ext newtab = cross-site: only GET / doc navs pass */
      if((strcasestr(req,"\nSec-Fetch-Site: cross-site")&&(strncmp(req,"GET / ",6)||!strcasestr(req,"\nSec-Fetch-Dest: document")))||(o&&h&&(o-req<n+2||strncasecmp(o-n,h,(size_t)n)||o[-n-1]!='/'))){sresp(c,403,TP,"cross-site",10);return;}}
+    if(!rmt&&bb&&!strncmp(req,"POST /qr ",9)){stream(c,(char*[]){"zbarimg","--nodbus","-q1","--raw","-Sdisable","-Sqrcode.enable","jpeg:-",0},data,bytes);return;}
     {char rf[P];snprintf(rf,P,"%s/local/remote",AROOT); /* Tunnel to remote :1111. */
 	if(strstr(req," /api/remote")){char h[64];qp(req,"host=",h,64);   /* GET host; POST host= selects, empty clears; local viewer only. */
 	    if(*req=='P'&&!rmt){signal(SIGCHLD,SIG_DFL);(void)!system("pkill -f 'L 11111:127.0.0.[2]'");unlink(rf);char cmd[B];snprintf(cmd,B,"a ssh tunnel '%s' 1111 11111 bg",h);if(h[0]&&!system(cmd))writef(rf,h);}
@@ -292,19 +289,13 @@ static void handle(int c){
 	    close(r);}}
     local:
     if(!strncmp(req,"GET /adopt/",11)||!strncmp(req,"POST /adopt/",12)){
-	char key[16]="",path[P],buf[4096];int post=*req=='P',pp[2],n;
+	char key[16]="",path[P];int post=*req=='P';
 	(void)sscanf(req+(post?12:11),"%15s",key);
 	if(strcmp(key,"github")&&strcmp(key,"gdrive")&&strcmp(key,"vault")){sresp(c,400,TP,"unknown credential",18);return;}
-	FILE*in=tmpfile();if(!in||pipe(pp)){if(in)fclose(in);sresp(c,500,TP,"io failed",9);return;}
-	if(post&&bb)(void)!fwrite(bb+4,1,(size_t)(rn-(int)(bb+4-req)),in);rewind(in);
-	snprintf(path,P,"%s/lib/adopt.py",SDIR);pid_t ch=fork();
-	if(!ch){dup2(fileno(in),0);dup2(pp[1],1);dup2(pp[1],2);fclose(in);close(pp[0]);close(pp[1]);execlp("python3","python3",path,key,post?"apply":NULL,(char*)NULL);_exit(1);}
-	fclose(in);close(pp[1]);(void)!write(c,STREAM,sizeof STREAM-1);
-	while((n=(int)read(pp[0],buf,sizeof buf))>0)if(write(c,buf,(size_t)n)<0)break;
-	close(pp[0]);waitpid(ch,NULL,0);return;}
+	snprintf(path,P,"%s/lib/adopt.py",SDIR);stream(c,(char*[]){"python3",path,key,post?"apply":0,0},data,post?bytes:0);return;}
     if(!strncmp(req,"GET /tasks",10)&&(req[10]==' '||req[10]=='?')){char cmd[P];snprintf(cmd,P,"python3 '%s/lib/task.py' page",SDIR);setenv("A_MODELS",smdl,1);FILE*pp=popen(cmd,"r");size_t oc=1<<22,ol=0;char*o=malloc(oc);if(pp){ol=fread(o,1,oc-1,pp);pclose(pp);}o[ol]=0;sdoc(c,o,(int)ol);free(o);return;}
     if(!strncmp(req,"POST /tasks/",12)||!strncmp(req,"GET /tasks/spawn?n=",19)||!strncmp(req,"GET /tasks/resume?n=",20)){
-	char*bd=strstr(req,"\r\n\r\n");bd=bd?bd+4:(char*)"";char v[B*4]="",cmd[P],tf[P]="",*p;int n=0;
+	char*bd=data;char v[B*4]="",cmd[P],tf[P]="",*p;int n=0;
 	if(req[0]=='G'){n=atoi(strchr(req,'=')+1);snprintf(cmd,P,"python3 '%s/lib/task.py' %s %d",SDIR,req[11]=='s'?"spawn":"resume",n);}
 	else{int set=req[12]=='s';if((p=strstr(bd,set?"b=":"c=")))udec(p+2,v,sizeof v);if(set&&(p=strstr(bd,"n=")))n=atoi(p+2);
 	    snprintf(tf,P,"%s/tasks_in_%d.txt",TMP,(int)getpid());FILE*f=fopen(tf,"w");if(f){fputs(v,f);fclose(f);}

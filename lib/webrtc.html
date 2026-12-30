@@ -10,7 +10,7 @@ if(sync){offer.hidden=1
  quit.innerText='Settings'}else term.src='/op?rtc'
 let media=['audio','video'],cam=v=>navigator.mediaDevices.getUserMedia(v),L=m=>sync?log.innerText=m:log.append('\n'+m),V=s=>btoa(unescape(encodeURIComponent(s)));
 let p,d,C,A,W,sid='',ok=0,q=null,sent=0,seq=0,frame=new Promise(r=>term.onload=()=>r(frames[0]));
-let help=(e,b)=>L(b==scan?'No camera. Enter the code.':e+'\nUse the same Wi-Fi.')
+let help=(e,b)=>L(b==scan?'Cannot scan. Enter the code.':e+'\nUse the same Wi-Fi.')
 let on=(b,f,e='onpointerdown')=>b[e]=async v=>{let t=performance.now();v?.preventDefault();try{await f()}catch(e){if(e.name!='AbortError'){if(b==offer||b==use||b==scan)close();help(e,b)}}ms.innerText=(performance.now()-t).toFixed(3)+' ms'};
 let tx=(m,c=d)=>c?.readyState=='open'&&c.send(JSON.stringify(m)),lock=v=>run.disabled=deny.disabled=v,ui=()=>{let m=mode.value;headline.hidden=tip.hidden=ok;extra.disabled=!ok;send.disabled=m=='cmd'&&sent;grant.hidden=!(cmd.hidden=send.hidden=m=='shell');run.hidden=deny.hidden=m!='cmd'};
 function rtc(s){if(sid)W?W.readyState==1&&W.send(s):tx({shell:sid,input:s})}
@@ -46,10 +46,16 @@ on(typein,()=>{ways.hidden=1;use.hidden=peer.hidden=0;peer.focus()})
 on(use,async()=>{let v=peer.value.trim().toUpperCase();if(!/^[0-9A-F]{6}$/.test(v))return unscan(),typein.onpointerdown(),L('Use 6 hex digits.');start(v);await p.setRemoteDescription(await signal(1));await signal(2)});
 if(add)offer.onpointerdown();on(copy,()=>navigator.clipboard.writeText(C));on(quit,sync?()=>location.replace('/#chain'):close);
 on(scan,async()=>{
- let id=++seq;ways.hidden=1;
- let reader=new BarcodeDetector({formats:['qr_code']}),s=await cam({video:{facingMode:'environment'}});
+ let id=++seq,d,x;ways.hidden=1;
+ let s=await cam({video:{facingMode:'environment'}});
  if(id!=seq)return s.getTracks()[0].stop();near.srcObject=s;near.hidden=0;await near.play();
- while(id==seq){await new Promise(r=>near.requestVideoFrameCallback(r));let [b]=await reader.detect(near);if(b&&id==seq){peer.value=b.rawValue;use.onpointerdown()}}
+ try{d=new BarcodeDetector({formats:['qr_code']})}catch{
+  if(!['localhost','127.0.0.1','[::1]'].includes(location.hostname))throw Error()
+  x=new OffscreenCanvas(near.videoWidth,near.videoHeight).getContext('2d')}
+ while(id==seq){await new Promise(r=>near.requestVideoFrameCallback(r));let v
+  if(d)v=(await d.detect(near))[0]?.rawValue
+  else{x.drawImage(near,0,0);let r=await fetch('/qr',{method:'POST',redirect:'error',body:await x.canvas.convertToBlob({type:'image/jpeg'})});v=await r.text();if(!r.ok||v&&v.length!=6)throw r}
+  if(v&&id==seq){peer.value=v;use.onpointerdown()}}
 });
 for(let k of media)on(window[k],async()=>{let pc=p,s=p.getTransceivers().find(t=>t.receiver.track.kind==k).sender,t=s.track?null:(await cam({[k]:true})).getTracks()[0];s.track?.stop();if(p!=pc){t?.stop();return}await s.replaceTrack(t).catch(e=>{t?.stop();throw e});if(k=='video'){near.hidden=!t;near.srcObject=t?new MediaStream([t]):null}L(k+(t?' on':' off'))});
 on(send,()=>{let v=cmd.value,m=mode.value;if(!ok||send.disabled||!v.trim())return;tx({[m]:v});L((m=='cmd'?'Command: ':'You: ')+v);if(m=='cmd')sent=performance.now(),ui();cmd.value=''});
