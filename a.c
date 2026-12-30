@@ -119,9 +119,9 @@ _checkers() {
     _c 1 $CC $WARN $A -fsyntax-only "$F" &
     _c 3 clang-tidy --checks='-*,bugprone-branch-clone,bugprone-infinite-loop,bugprone-sizeof-*' -warnings-as-errors='*' "$F" -- $A -std=c17 -w &
     { ! _rgcc||gcc -std=c17 -Werror=logical-op -Werror=duplicated-cond -Werror=duplicated-branches -Werror=trampolines $A -fsyntax-only "$F";}>"$T/4" 2>&1||touch "$T/4.f" &
-    { mkdir -p "$T/s/lib";cd "$D"&&for f in a.c lib/*.c;do awk '/^#if 0/{s=1}s{if(/^#endif/)s=0;print"";next}1' $f>"$T/s/$f";done;cd "$T/s"&&_c 6 cppcheck --error-exitcode=1 -q --suppress=memleakOnRealloc --suppress=normalCheckLevelMaxBranches $A a.c;} &
-    if [[ $OSTYPE == linux* ]] && fc=$(frama-c -print-share-path 2>/dev/null) && [[ ! -f $fc/libc/sys/inotify.h || ! -f $fc/libc/pty.h ]];then
-        warn "Skipping Frama-C: missing Linux headers in $fc/libc"||:
+    { mkdir -p "$T/s/lib";cd "$D"&&for f in *.c lib/*.c;do awk '/^#if 0/{s=1}s{if(/^#endif/)s=0;print"";next}1' $f>"$T/s/$f";done;cd "$T/s"&&_c 6 cppcheck --error-exitcode=1 -q --suppress=memleakOnRealloc --suppress=normalCheckLevelMaxBranches $A a.c;} &
+    if [[ $OSTYPE == linux* ]]&&fc=$(frama-c -print-share-path 2>/dev/null)&&[[ ! -f $fc/libc/sys/inotify.h || ! -f $fc/libc/pty.h ]];then
+        warn "Skipping Frama-C: missing headers in $fc/libc"
     else _c 7 frama-c -eva -eva-no-print -no-unicode -cpp-extra-args="$A" "$F" &
     fi
 { $CC $A -fsanitize=undefined,address -fno-omit-frame-pointer -w -o "$T/a.san" "$F"&&A_BENCH=1 "$T/a.san" help >"$T/9" 2>&1;! grep -q 'runtime error\|SUMMARY:.*Sanitizer' "$T/9";}||touch "$T/9.f" &
@@ -156,7 +156,7 @@ build) _PT=${EPOCHREALTIME/./}
         rm -f "$ABIN/.chk";T=$(mktemp -d);trap "rm -rf $T" EXIT;F="$D/a.c";A="$_QT"
         if [[ -n "$TCT" ]]; then
             PYT=$(date +%s%N);python3 -c 'import subprocess;subprocess.run(["echo","hello world"],capture_output=True)';PYT=$(( $(date +%s%N)-PYT ))
-            [[ $TCT -gt $PYT ]] && { echo "PERF KILL: tcc ${TCT}ns > python ${PYT}ns" >"$ABIN/.chk"; touch "$T/0.f"; }
+            [[ $TCT -gt $PYT ]] && echo "PERF KILL: tcc ${TCT}ns > python ${PYT}ns" >"$T/0.f"
         fi
         _ensure_cc; _warn_flags
         _checkers
@@ -164,7 +164,7 @@ build) _PT=${EPOCHREALTIME/./}
             [ "$(cat "$ABIN/.bld" 2>&-)" = "$$" ]&&printf '#!/bin/sh\nhead -80 %s/.chk;exit 1' "$ABIN">"$ABIN/a"&&chmod +x "$ABIN/a"
         else _o3&&[ "$(cat "$ABIN/.bld" 2>&-)" = "$$" ]&&mv "$ABIN/a.opt" "$ABIN/a" 2>&-&&("$ABIN/a" ui reload >/dev/null 2>&1 &);rm -f "$ABIN/a.opt"
         fi
-    ) >&- 2>&- &
+    ) &>/dev/null &
     ;;
 check) _PT=${EPOCHREALTIME/./};_tok_chk
     _abin; _ensure_cc; E=$($CC $_QT -w -O0 -o "$ABIN/a" "$D/a.c" -lutil 2>&1) || { echo "$E"; exit 1; }
