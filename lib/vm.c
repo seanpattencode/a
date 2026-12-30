@@ -15,7 +15,7 @@ static int vm_android(void){
 typedef struct{const char*name,*url,*user,*cloudinit;}vmos_t;
 static const vmos_t VMOS[]={
     {"debian","https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2","debian",
-     "#cloud-config\npassword: %s\nchpasswd: {expire: false}\nssh_pwauth: true\npackages: [git,curl,tmux,openssh-server]\nruncmd: [systemctl enable --now ssh]\n"},
+     "#cloud-config\npassword: %s\nchpasswd: {expire: false}\nssh_pwauth: true\npackages: [git,curl,tmux,openssh-server]\nruncmd: [systemctl restart ssh]\n"},
     {"arch","https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2","arch",
      "#cloud-config\npassword: %s\nchpasswd: {expire: false}\nssh_pwauth: true\nruncmd: [systemctl enable --now sshd]\n"},
     {"fedora","https://download.fedoraproject.org/pub/fedora/linux/releases/42/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-42-1.1.x86_64.qcow2","fedora",
