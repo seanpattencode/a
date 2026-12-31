@@ -2,38 +2,58 @@ set -eu
 umask 077
 PATH=$HOME/.local/bin:$HOME/micromamba/bin:$PATH
 d=${A_SDIR:-$HOME/a}/adata
-r=$d/local/notes.git
-cd "$d/primary/git/notes"
+cd "$d/primary/git"
+grep -q N .source
+n=notes;files=.;q=;op=${1-}
 g(){ git --git-dir="$r" "$@"; }
-grep -q N ../.source
-commit(){ "$@" add -fA .; "$@" diff --cached --quiet -- .||"$@" commit -qm Notes -- .; }
-op=${1-};q=
-if [ "$op" = check ];then
- q=-S
- test -w .;test -w "$r";test ! -e "$r/index.lock"
-else exec 9>"$r/save";python3 -c "import fcntl;fcntl.flock(9,2)";commit g;fi
-if peer=$(g config notes.primary);then
- export GIT_SSH_COMMAND="ssh -oBatchMode=yes -oStrictHostKeyChecking=yes -oConnectTimeout=5 -oServerAliveInterval=5 -oServerAliveCountMax=1"
- send(){ $GIT_SSH_COMMAND -nT "$peer" '~/.local/bin/a notesync' "$@"; }
- if [ "$op" = check ];then result=$(send check)
- else
-  result=$(send)
-  url=$peer:a/adata/local/notes.git
-  g fetch -q "$url" notes
-  g merge-tree --write-tree HEAD FETCH_HEAD >/dev/null
+r=$d/local/notes.git
+peer=$(g config notes.primary||:)
+commit(){ for f in $files;do
+ "$1" add -fA "$f";"$1" diff --cached --quiet -- "$f"||"$1" commit -qm "$n" -- "$f"
+done; }
+case $op in
+docs)
+ n=docs;files="adocs mem";r=$d/local/docs.git
+ exec 9>.git/save;a sync lock
+ [ "$peer" ]||grep -q D .source||{ echo inactive;exit; }
+ mkdir -p $files
+ if [ ! -d "$r" ];then
+  g --work-tree="$PWD" init -qb docs
+  g config receive.denyCurrentBranch updateInstead
+  [ "$peer" ]||g commit -qm docs --allow-empty
+ fi;;
+check)cd notes;q=-S;test -w .;test -w "$r";test ! -e "$r/index.lock";;
+*)cd notes;exec 9>"$r/save";a sync lock;;
+esac
+[ "$q" ]||commit g
+rev(){ g rev-parse -q --verify --short=10 HEAD; }
+if [ "$peer" ];then
+ export GIT_SSH_COMMAND="ssh -S %d/.ssh/a-%C -oBatchMode=yes -oStrictHostKeyChecking=yes -oConnectTimeout=5 -oServerAliveInterval=5 -oServerAliveCountMax=1"
+ case $op in docs|check);;*)op=;;esac
+ send(){ $GIT_SSH_COMMAND -nT "$peer" "~/.local/bin/a notesync $op"; }
+ s=$(send)
+ [ "$s" != inactive ]||{ echo inactive;exit; }
+ if [ ! "$q" ]&&[ "$(rev)" != "${s##* }" ];then
+  url=$peer:a/adata/local/$n.git
+  g fetch -q "$url" "$n"
+  if rev;then g merge-tree --write-tree HEAD FETCH_HEAD||{ echo "$n conflict" >&2;exit 1; };fi >/dev/null
   g merge -q --no-edit FETCH_HEAD
   if [ "$(g rev-list -1 FETCH_HEAD..)" ];then
-   g push -q "$url" HEAD:notes
-   result=$(send)
+   g push -q "$url" HEAD:"$n"
+   s=$(send)
   fi
  fi
 else
- result=$(flock -F . python3 $q "${0%/*}/noteplace.py" "$op")
+ a sync --fetch >/dev/null
+ s=Docs
+ [ "$op" = docs ]||s=$(flock -F . python3 $q "${0%/*}/noteplace.py" "$op")
 fi
-[ "$op" = check ] || commit git
-rev=$(g rev-parse --short=10 HEAD)
-[ "$result" != Ubuntu ] || result="Ubuntu · $rev"
-z=$(g --no-optional-locks status -s)
-if [ "$z${result##* }" = "$rev" ];then g update-ref refs/confirmed "$rev";date '+%b %d %H:%M:%S' >"$r/synced";echo "$result"
-elif [ "$op" = check ];then echo 'Master reachable · run a sync'
+[ "$q" ]||commit git
+h=$(rev)
+case $s in Ubuntu|Docs)s="$s · $h";;esac
+z=$(g --no-optional-locks status -s -- $files)
+if [ "$z${s##* }" = "$h" ];then
+ if [ "$op" = docs ]&&! grep -q D .source;then k=D;v=$(cat .source);d=$PWD;m=.source;. "${0%/*}/_migrate_set.sh";fi
+ g update-ref refs/confirmed "$h";date '+%b %d %H:%M:%S' >"$r/synced";echo "$s"
+elif [ "$q" ];then echo 'Master reachable · run a sync'
 else exit 1;fi

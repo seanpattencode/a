@@ -43,9 +43,9 @@ static int cmd_note(int argc, char **argv) {
     if(argc>2&&!strcmp(argv[2],"l")){int n=load_notes(dir,NULL);
 	if(!n){puts("(none)");return 0;}
         qsort(gn,(size_t)n,sizeof(GN),gncmp);   
-        int k=argc>3?(!strcmp(argv[3],"all")?n:atoi(argv[3])):4;if(k<=0||k>n)k=n;  
-	for(int i=0;i<k;i++){int ix=n-1-i;const char*b=strrchr(gn[ix].p,'/'),*u=b?strrchr(b,'_'):0;char hu[48]="?";
-	    if(u){char ts[16];snprintf(ts,16,"%.15s",u+1);ts_human(ts,hu,48);}
+        int k=argc>3?atoi(argv[3]):4;if(k<=0||k>n)k=n;
+	for(int i=0;i<k;i++){int ix=n-1-i;const char*u=strrchr(bname(gn[ix].p),'_');char hu[48]="?";
+	    if(u)ts_human(u+1,hu,48);
 	    printf("%3d. \033[90m%-13s\033[0m %s\n",i+1,hu,gn[ix].t);}
 	if(k<n)printf("    \033[90m… %d more · a n l all\033[0m\n",n-k);return 0;}
     if(argc<=2){int n=0;DIR*d=opendir(dir);if(d){struct dirent*e;while((e=readdir(d)))if(e->d_name[0]!='.'&&strstr(e->d_name,".txt"))n++;closedir(d);}
@@ -74,18 +74,17 @@ static int cmd_note(int argc, char **argv) {
 	raw_exit();if(i>=n)puts("Done");return 0;}
     if(!strcmp(argv[2],"m")){
 	execvp("a",(char*[]){"a","c","Run 'a n l' to see all notes. Read a.c for context. Help me archive stale/done/duplicate notes in bulk. To archive: mkdir -p <dir>/.archive && mv <file> <dir>/.archive/. Large batches, only archive what I approve.",NULL});return 1;}
-    if(argc>3&&!strcmp(argv[2],"-u")){char t[B*100]="";ajoin(t,sizeof t,argc,argv,3);  
-	char*f=note_save(dir,t);puts(note_url(f,"note"));return !f;}
-    {char t[B*100]="";ajoin(t,sizeof t,argc,argv,2);signal(SIGCHLD,SIG_IGN);rapid_note(t);
+    {int once=argc>3&&!strcmp(argv[2],"-u");char t[B*100]="";ajoin(t,sizeof t,argc,argv,2+once);
+        if(once){char*f=note_save(dir,t);puts(note_url(f,"note"));return !f;}
+        signal(SIGCHLD,SIG_IGN);rapid_note(t);
 	rapid("n> ",rapid_note);
 	puts("Sync status (waiting for unfinished saves):");
 	for(int i=0;i<nfn;i++){char b[B];printf("[%d/%d] ",i+1,nfn);fflush(stdout);if(!fgets(b,B,nfs[i]))puts("sync worker failed");else do{fputs(b,stdout);}while(fgets(b,B,nfs[i]));fclose(nfs[i]);}
 	return 0;}
 }
 static void ts_human(const char*ts,char*out,size_t sz){
-    struct tm t={0};int y,mo,d,h,mi,s;
-    if(!ts||sscanf(ts,"%4d%2d%2dT%2d%2d%2d",&y,&mo,&d,&h,&mi,&s)<5){snprintf(out,sz,"(original)");return;}
-    t.tm_year=y-1900;t.tm_mon=mo-1;t.tm_mday=d;t.tm_hour=h;t.tm_min=mi;mktime(&t);
-    int l=(int)strftime(out,sz,"%b %-d",&t);int h12=h%12;if(!h12)h12=12;
-    snprintf(out+l,sz-(size_t)l," %d:%02d%s",h12,mi,h>=12?"pm":"am");
+    struct tm t={0};
+    if(!strptime(ts,"%Y%m%dT%H%M",&t)){snprintf(out,sz,"(original)");return;}
+    int h=t.tm_hour;mktime(&t);size_t l=strftime(out,sz,"%b %-d",&t);
+    snprintf(out+l,sz-l," %d:%02d%s",(h+11)%12+1,t.tm_min,h<12?"am":"pm");
 }

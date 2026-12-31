@@ -1,4 +1,3 @@
-// reworked sync 12/24/26 to be implemented below. May need another rewrite in the future but this is aimed to get somehing workable sooner than never and its failures will probably inform a rewrite that cant be done today without more knowledge.
 #include <dlfcn.h>
 #ifdef __APPLE__
 #include <sys/random.h>
@@ -66,11 +65,16 @@ static int chain(int op,char**out){
     if(z<40+hdr||z>Limit||box(data,v+24,z-24,v,key)||memcmp(data,self,hdr)||memchr(data,0,z-40))goto done;
     if((z!=n||memcmp(v,b,n))&&store_idx(p,v,z,0))goto done;
     n=z;tag=v;data[n-40]=0;r=0;}
+  if(op==Pull&&ok&&nshare()){
+    close(fd);fd=-1;
+    signal(SIGCHLD,SIG_DFL);
+    if(system("a notesync && a notesync docs")){*out="Sync failed. Check both copies.";r=1;goto done;}
+    roots();}
   if(op<0){
     char*extra=readf("storage.txt",0);
     sscanf(line,"primary=%*[^@]@%25[a-zA-Z0-9_-]",role+9);
     snprintf(t,B,"%s · %zu bytes\n\nPrimary (authoritative)\n%.*s\n%s\n\nDocs · %s\n%s/adocs\nPrompts · %s\n%s/common/prompts\nNotes %s/notes\nSSH %s/ssh\nFolder backup · %s\n%s\nIndex\n%s/%s\n\nKey file\n%s/%s\n\nEncryption\nXSalsa20-Poly1305 · 256-bit · libsodium",ok?"Local chain verified":"Verification failed",n,(int)hdr-9,home||remote?line+8:"Unassigned",home?"Other devices sync here.":remote?"Local copy. Edits go to the primary.":"Local only.",label('D'),DOC,label('P'),PR,NT,SH,daily()?"daily 03:00":"off",extra?extra:"Backup · none recorded\n",DDIR,p,DDIR,k);free(extra);
-    *out=key||fexists("chain")?t:"";r=!ok&&**out;}
+    *out=key||fexists("chain")?t:"";r=!ok&&(op==Pull||**out);}
   if(op==Pack){memcpy(txt,key,32);memcpy(txt+32,b,n);r=(int)n+32;}
   if(!op){*out="";r=fwrite(data,1,n-40,stdout)!=n-40;}
   if(op==Key||op==Edit){
@@ -103,7 +107,6 @@ static int cmd_sync(int c,char**v){
   if(c>3||(menu?!tty:*a&&op<0&&strcmp(a,"status"))){
     puts("a sync  Refresh from primary\n menu   Setup\n status Paths\n show   Local text\n create Make this primary");
     return strcmp(a,"-h")&&strcmp(a,"--help")&&strcmp(a,"help");}
-  if(op==Pull&&nshare()&&system("a notesync"))return 1;
   int r=chain(op,&x);
   if(menu||(!*a&&!*x&&tty)){
     op=pick_primary(*x,role);

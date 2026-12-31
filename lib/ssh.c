@@ -69,7 +69,7 @@ static int pick_primary(int has,char*role){
 static int ssh_index(const char*line,void*buf,size_t*n,int save){
   char peer[256],end,cmd[B];
   if(sscanf(line,"primary=%255[a-zA-Z0-9_.@-]%c",peer,&end)!=2||end!=':'||*peer=='-'||!strchr(peer,'@'))return 1;
-  snprintf(cmd,B,"ssh -ToBatchMode=yes -oStrictHostKeyChecking=yes -oConnectTimeout=4 %s %s '~/.local/bin/a sync %s'",save?"":"-n",peer,save?"--accept":"--fetch");
+  snprintf(cmd,B,"ssh" SMUX " -ToBatchMode=yes -oStrictHostKeyChecking=yes -oConnectTimeout=4 %s %s '~/.local/bin/a sync %s'",save?"":"-n",peer,save?"--accept":"--fetch");
   signal(SIGCHLD,SIG_DFL);
   FILE*f=popen(cmd,save?"w":"r");if(!f)return 1;
   size_t z;
