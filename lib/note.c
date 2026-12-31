@@ -16,7 +16,15 @@ static char*note_save(const char*d,const char*t){return note_write(d,t,0);}
 static void task_py(const char*a,const char*b){char p[P];snprintf(p,P,"%s/lib/task.py",SDIR);pid_t k=fork();
     if(!k){int n=open("/dev/null",O_WRONLY);if(n>=0)dup2(n,1);execlp("python3","python3",p,a,b,(char*)0);_exit(127);}if(k>0)waitpid(k,0,0);}
 static int cmd_task(int c,char**v){fallback_py("task",c,v);return 0;}
-static void ts_human(const char*,char*,size_t);
+static int gncmp(const void*a,const void*b){
+    const char*x=strrchr(a,'_'),*y=strrchr(b,'_');return strcmp(x?x:"",y?y:"");}
+static void ts_human(const char*name,char*out){
+    const char*ts=strrchr(bname(name),'_');if(!ts)return;
+    struct tm t={0};
+    if(!strptime(ts+1,"%Y%m%dT%H%M",&t)){strcpy(out,"(original)");return;}
+    int h=t.tm_hour;mktime(&t);size_t l=strftime(out,48,"%b %-d",&t);
+    snprintf(out+l,48-l," %d:%02d%s",(h+11)%12+1,t.tm_min,h<12?"am":"pm");
+}
 static FILE**nfs;static int nfn;
 static void rapid_note(const char*t){char*f=note_save(rdir,t);if(!f)return;size_t n=strlen(t);
     printf("  ✓ saved locally · %.240s\n",t);if(n>240)printf("  … %zu bytes … %s\n",n,t+n-120);fflush(NULL);
@@ -26,30 +34,21 @@ static void rapid_note(const char*t){char*f=note_save(rdir,t);if(!f)return;size_
     nfs=realloc(nfs,(size_t)(nfn+1)*sizeof*nfs);nfs[nfn++]=fdopen(p[0],"r");}
 typedef struct{char p[P];char t[2048];}GN;
 static GN*gn;static int gn_cap;
-static int gncmp(const void*a,const void*b){return strcmp(strrchr(((const GN*)a)->p,'_'),strrchr(((const GN*)b)->p,'_'));}
-static int load_notes(const char *dir, const char *f) {
-    DIR *d=opendir(dir); if(!d) return 0; struct dirent *e; int n=0;
+static int load_notes(const char*dir,const char*f) {
+    DIR*d=opendir(dir?dir:rdir);if(!d)return 0;struct dirent*e;int n=0;
     while((e=readdir(d))) { if(e->d_name[0]=='.'||!strstr(e->d_name,".txt")) continue;
-	char fp[P]; snprintf(fp,P,"%s/%s",dir,e->d_name); kvs_t kv=kvfile(fp);
+        if(!dir){n++;continue;}
+	if(n==gn_cap){gn_cap=gn_cap?gn_cap*2:2048;gn=realloc(gn,(size_t)gn_cap*sizeof*gn);}
+        snprintf(gn[n].p,P,"%s/%s",dir,e->d_name);
+        kvs_t kv=kvfile(gn[n].p);
 	const char *t=kvget(&kv,"Text"),*s=kvget(&kv,"Status");
-	if(t&&(!s||!strcmp(s,"pending"))&&(!f||strcasestr(t,f))){
-	    if(n>=gn_cap){gn_cap=gn_cap?gn_cap*2:2048;gn=realloc(gn,(size_t)gn_cap*sizeof*gn);}
-	    snprintf(gn[n].p,P,"%s",fp);snprintf(gn[n].t,2048,"%s",t);n++;}
+	if(t&&(!s||!strcmp(s,"pending"))&&(!f||strcasestr(t,f)))snprintf(gn[n++].t,2048,"%s",t);
     } closedir(d); return n;
 }
 static int cmd_note(int argc, char **argv) {
     AB;perf_disarm();
-    char*dir=rdir;mkdirp(dir);
-    if(argc>2&&!strcmp(argv[2],"l")){int n=load_notes(dir,NULL);
-	if(!n){puts("(none)");return 0;}
-        qsort(gn,(size_t)n,sizeof(GN),gncmp);   
-        int k=argc>3?atoi(argv[3]):4;if(k<=0||k>n)k=n;
-	for(int i=0;i<k;i++){int ix=n-1-i;const char*u=strrchr(bname(gn[ix].p),'_');char hu[48]="?";
-	    if(u)ts_human(u+1,hu,48);
-	    printf("%3d. \033[90m%-13s\033[0m %s\n",i+1,hu,gn[ix].t);}
-	if(k<n)printf("    \033[90m… %d more · a n l all\033[0m\n",n-k);return 0;}
-    if(argc<=2){int n=0;DIR*d=opendir(dir);if(d){struct dirent*e;while((e=readdir(d)))if(e->d_name[0]!='.'&&strstr(e->d_name,".txt"))n++;closedir(d);}
-	printf("%d notes · %s\n  \033[90ml list · r review · m manage · /x search\033[0m\n",n,label('N'));
+    mkdirp(rdir);
+    if(argc<=2){printf("%d notes · %s\n  \033[90ml list · r review · m manage · /x search\033[0m\n",load_notes(NULL,NULL),label('N'));
 	if(!isatty(0))return 0;
 	struct winsize w={0};ioctl(1,TIOCGWINSZ,&w);int cw=w.ws_col>4?w.ws_col:60;
         for(int i=0;i<cw;i++)fputs("─",stdout);putchar('\n');        
@@ -58,33 +57,38 @@ static int cmd_note(int argc, char **argv) {
 	if(!lb[0])return 0;
 	if(lb[0]=='/')lb[0]='?';
 	execvp("a",(char*[]){"a","n",lb,NULL});return 0;}
-    if(argv[2][0]=='?'||!strcmp(argv[2],"r")||!strcmp(argv[2],"review")){
-	const char *f=argv[2][0]=='?'?argv[2]+1:NULL;int n=load_notes(dir,f);
-	if(!n){puts("(none)");return 0;} if(!isatty(STDIN_FILENO)){for(int i=0;i<n&&i<10;i++)puts(gn[i].t);return 0;}
+    const char*arg=argv[2];int list=!strcmp(arg,"l");
+    if(list||*arg=='?'||!strcmp(arg,"r")||!strcmp(arg,"review")){
+        const char*f=*arg=='?'?arg+1:NULL;int n=load_notes(rdir,f);
+        if(!n){puts("(none)");return 0;}
+        if(list){
+            qsort(gn,(size_t)n,sizeof *gn,gncmp);
+            int k=argc>3?atoi(argv[3]):4;if(k<=0||k>n)k=n;
+            for(int i=0;i<k;i++){
+                GN*g=gn+n-1-i;char hu[48]="?";ts_human(g->p,hu);
+                printf("%3d. \033[90m%-13s\033[0m %s\n",i+1,hu,g->t);}
+            if(k<n)printf("    \033[90m… %d more · a n l all\033[0m\n",n-k);return 0;}
+        if(!isatty(0)){for(int i=0;i<n&&i<10;i++)puts(gn[i].t);return 0;}
 	int i=0,show=1; raw_enter();
 	while(i<n){if(show)printf("\n[%d/%d] %s\n",i+1,n,gn[i].t);show=1;
 	    printf("  [d]el [t]ask [a]dd [/]find [j/k/q]  ");fflush(stdout);
 	    int k=raw_key();putchar('\n');
-	    if(k=='t'){task_py("add",gn[i].t);do_archive(gn[i].p);puts("✓ → task");n=load_notes(dir,f);if(i>=n)i=n-1;if(i<0)break;}
-	    else if(k=='d'){do_archive(gn[i].p);puts("✓");n=load_notes(dir,f);if(i>=n)i=n-1;if(i<0)break;}
-	    else if(k=='a'){char buf[B];if(raw_line("  Text: ",buf,B)){puts(note_url(note_save(dir,buf),"note"));n=load_notes(dir,NULL);printf("✓ [%d]\n",n);}show=0;}
-	    else if(k=='/'||k=='s'){char q[128];if(raw_line("  Search: ",q,128)){n=load_notes(dir,q);i=0;printf("%d results\n",n);}else show=0;}
+	    if(k=='t'||k=='d'){
+                if(k=='t')task_py("add",gn[i].t);
+                do_archive(gn[i].p);puts(k=='t'?"✓ → task":"✓");
+                n=load_notes(rdir,f);if(i>=n)i=n-1;if(i<0)break;}
+            else if(k=='a'){char buf[B];if(raw_line("  Text: ",buf,B)){puts(note_url(note_save(rdir,buf),"note"));n=load_notes(rdir,NULL);printf("✓ [%d]\n",n);}show=0;}
+	    else if(k=='/'||k=='s'){char q[128];if(raw_line("  Search: ",q,128)){n=load_notes(rdir,q);i=0;printf("%d results\n",n);}else show=0;}
 	    else if(k=='k'){if(i>0)i--;else show=0;}
 	    else if(k=='q'||k==3||k==27)break;else if(k=='j')i++;else show=0;}
 	raw_exit();if(i>=n)puts("Done");return 0;}
-    if(!strcmp(argv[2],"m")){
+    if(!strcmp(arg,"m")){
 	execvp("a",(char*[]){"a","c","Run 'a n l' to see all notes. Read a.c for context. Help me archive stale/done/duplicate notes in bulk. To archive: mkdir -p <dir>/.archive && mv <file> <dir>/.archive/. Large batches, only archive what I approve.",NULL});return 1;}
-    {int once=argc>3&&!strcmp(argv[2],"-u");char t[B*100]="";ajoin(t,sizeof t,argc,argv,2+once);
-        if(once){char*f=note_save(dir,t);puts(note_url(f,"note"));return !f;}
+    {int once=argc>3&&!strcmp(arg,"-u");char t[B*100]="";ajoin(t,sizeof t,argc,argv,2+once);
+        if(once){char*f=note_save(rdir,t);puts(note_url(f,"note"));return !f;}
         signal(SIGCHLD,SIG_IGN);rapid_note(t);
 	rapid("n> ",rapid_note);
 	puts("Sync status (waiting for unfinished saves):");
 	for(int i=0;i<nfn;i++){char b[B];printf("[%d/%d] ",i+1,nfn);fflush(stdout);if(!fgets(b,B,nfs[i]))puts("sync worker failed");else do{fputs(b,stdout);}while(fgets(b,B,nfs[i]));fclose(nfs[i]);}
 	return 0;}
-}
-static void ts_human(const char*ts,char*out,size_t sz){
-    struct tm t={0};
-    if(!strptime(ts,"%Y%m%dT%H%M",&t)){snprintf(out,sz,"(original)");return;}
-    int h=t.tm_hour;mktime(&t);size_t l=strftime(out,sz,"%b %-d",&t);
-    snprintf(out+l,sz-l," %d:%02d%s",(h+11)%12+1,t.tm_min,h<12?"am":"pm");
 }

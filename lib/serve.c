@@ -37,7 +37,7 @@ static const char*mime(const char*p,const char*d){const char*e=strrchr(p,'.');e=
 	!strcmp(e,"png")?"image/png":!strcmp(e,"svg")?"image/svg+xml":!strcmp(e,"jpg")||!strcmp(e,"jpeg")?"image/jpeg":
 	!strcmp(e,"ico")?"image/x-icon":!strcmp(e,"json")?"application/json":!strcmp(e,"pdf")?"application/pdf":!strcmp(e,"epub")?"application/epub+zip":!strcmp(e,"txt")?TPC:d;}
 #define sfile(c,t,b,l,x) sresph(c,200,t,b,(int)(l),x)
-static int ncmp(const void*a,const void*b){const char*x=strrchr((const char*)a,'_'),*y=strrchr((const char*)b,'_');return strcmp(y?y:"",x?x:"");}
+static int ncmp(const void*a,const void*b){return gncmp(b,a);}
 static int notes_build(char*h,int cap){
     int hl=0;h[0]=0;
     DIR*d=opendir(rdir);if(!d)return hl;struct dirent*e;
@@ -48,7 +48,7 @@ static int notes_build(char*h,int cap){
     qsort(names,(size_t)nn,64,ncmp);
     for(int i=0,shown=0;i<nn&&shown<4&&hl<cap-4096;i++){
 	char fp[P];snprintf(fp,P,"%s/%s",rdir,names[i]);
-	const char*u=strrchr(names[i],'_');char hu[48]="";if(u)ts_human(u+1,hu,48);
+	char hu[48]="";ts_human(names[i],hu);
 	char ln[4096];int png=strstr(names[i],".png")!=NULL;
 	if(!png){FILE*f=fopen(fp,"r");if(!f)continue;int got=0;
 	    while(fgets(ln,4096,f))if(!strncmp(ln,"Text: ",6)){ln[strcspn(ln,"\n")]=0;got=1;break;}
